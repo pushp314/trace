@@ -1,0 +1,234 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-16T22:22:11.862Z",
+  "tilesets": [
+    {
+      "id": "kenney-indoors",
+      "path": "/assets/tilesets/kenney-indoors-packed.png",
+      "source": "https://kenney.nl/assets/roguelike-indoors",
+      "author": "Kenney Vleugels (Kenney.nl)",
+      "license": "CC0 1.0 Public Domain",
+      "licensePath": "/assets/licenses/kenney-roguelike-indoors-LICENSE.txt",
+      "width": 432,
+      "height": 288,
+      "tileWidth": 16,
+      "tileHeight": 16,
+      "margin": 0,
+      "spacing": 0,
+      "columns": 27,
+      "rows": 18,
+      "notes": "Normalized from roguelikeIndoor_transparent.png (458x305, 1px spacing removed)."
+    },
+    {
+      "id": "kenney-modern-city",
+      "path": "/assets/tilesets/kenney-modern-city-packed.png",
+      "source": "https://kenney.nl/assets/roguelike-modern-city",
+      "author": "Kenney Vleugels (Kenney.nl)",
+      "license": "CC0 1.0 Public Domain",
+      "width": 592,
+      "height": 448,
+      "tileWidth": 16,
+      "tileHeight": 16,
+      "margin": 0,
+      "spacing": 0,
+      "columns": 37,
+      "rows": 28,
+      "notes": "From Tilemap/tilemap_packed.png (Roguelike Modern City 2.0)."
+    },
+    {
+      "id": "trace-apartment-extras",
+      "path": "/assets/tilesets/trace-apartment-extras.png",
+      "source": "Original TRACE pixel art (authored in TRACE official palette)",
+      "author": "TRACE Project",
+      "license": "CC0 1.0 / Project Original",
+      "width": 128,
+      "height": 64,
+      "tileWidth": 16,
+      "tileHeight": 16,
+      "margin": 0,
+      "spacing": 0,
+      "columns": 8,
+      "rows": 4,
+      "notes": "Original 16x16 oak floors, apartment drywall, laptop, Acme ID badge, smart-door, and Nova City dusk window."
+    }
+  ],
+  "spritesheets": [
+    {
+      "id": "player-python",
+      "path": "/assets/sprites/player-python.png",
+      "source": "https://opengameart.org/content/puny-characters",
+      "author": "Shade (OpenGameArt Puny Characters)",
+      "license": "CC0 1.0 (OpenGameArt listing; zip archive had no embedded License.txt)",
+      "width": 768,
+      "height": 256,
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "margin": 0,
+      "spacing": 0,
+      "columns": 24,
+      "rows": 8,
+      "animations": {
+        "idle_down": [
+          0
+        ],
+        "walk_down": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "idle_right": [
+          48
+        ],
+        "walk_right": [
+          49,
+          50,
+          51,
+          52
+        ],
+        "idle_up": [
+          96
+        ],
+        "walk_up": [
+          97,
+          98,
+          99,
+          100
+        ],
+        "idle_left": [
+          144
+        ],
+        "walk_left": [
+          145,
+          146,
+          147,
+          148
+        ]
+      }
+    },
+    {
+      "id": "player-security",
+      "path": "/assets/sprites/player-security.png",
+      "source": "https://opengameart.org/content/puny-characters",
+      "author": "Shade (OpenGameArt Puny Characters)",
+      "license": "CC0 1.0 (OpenGameArt listing; zip archive had no embedded License.txt)",
+      "width": 768,
+      "height": 256,
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "margin": 0,
+      "spacing": 0,
+      "columns": 24,
+      "rows": 8,
+      "animations": {
+        "idle_down": [
+          0
+        ],
+        "walk_down": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "idle_right": [
+          48
+        ],
+        "walk_right": [
+          49,
+          50,
+          51,
+          52
+        ],
+        "idle_up": [
+          96
+        ],
+        "walk_up": [
+          97,
+          98,
+          99,
+          100
+        ],
+        "idle_left": [
+          144
+        ],
+        "walk_left": [
+          145,
+          146,
+          147,
+          148
+        ]
+      }
+    },
+    {
+      "id": "npc-caretaker",
+      "path": "/assets/sprites/npc-caretaker.png",
+      "source": "https://opengameart.org/content/puny-characters (palette-adapted for TRACE)",
+      "author": "Shade (adapted by TRACE Project)",
+      "license": "CC0 1.0",
+      "width": 768,
+      "height": 256,
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "margin": 0,
+      "spacing": 0,
+      "columns": 24,
+      "rows": 8,
+      "animations": {
+        "idle_down": [
+          0
+        ],
+        "walk_down": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "idle_right": [
+          48
+        ],
+        "walk_right": [
+          49,
+          50,
+          51,
+          52
+        ],
+        "idle_up": [
+          96
+        ],
+        "walk_up": [
+          97,
+          98,
+          99,
+          100
+        ],
+        "idle_left": [
+          144
+        ],
+        "walk_left": [
+          145,
+          146,
+          147,
+          148
+        ]
+      }
+    }
+  ],
+  "ui": [
+    {
+      "id": "kenney-pixel-ui",
+      "path": "/assets/ui/kenney-pixel-ui-packed.png",
+      "source": "https://kenney.nl/assets/pixel-ui-pack",
+      "author": "Kenney & Lynn Evers",
+      "license": "CC0 1.0 Public Domain",
+      "licensePath": "/assets/licenses/kenney-pixel-ui-pack-LICENSE.txt",
+      "width": 480,
+      "height": 528,
+      "tileWidth": 16,
+      "tileHeight": 16,
+      "margin": 0,
+      "spacing": 0,
+      "columns": 30,
+      "rows": 33
+    }
+  ]
+}

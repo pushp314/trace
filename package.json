@@ -1,42 +1,46 @@
 {
-  "name": "template-nextjs",
-  "version": "1.2.0",
-  "description": "A Phaser 3 Next.js project template that demonstrates Next.js with React communication and uses Vite for bundling.",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/phaserjs/template-nextjs.git"
-  },
-  "author": "Phaser Studio <support@phaser.io> (https://phaser.io/)",
-  "license": "MIT",
-  "licenseUrl": "http://www.opensource.org/licenses/mit-license.php",
-  "bugs": {
-    "url": "https://github.com/phaserjs/template-nextjs/issues"
-  },
-  "homepage": "https://github.com/phaserjs/template-nextjs#readme",
-  "keywords": [
-    "phaser",
-    "phaser3",
-    "next",
-    "nextjs",
-    "vite",
-    "typescript"
-  ],
+  "name": "trace",
+  "version": "0.1.0",
+  "description": "TRACE — The Art of Investigation. A story-driven technological investigation RPG.",
+  "private": true,
   "scripts": {
-    "dev": "node log.js dev & next dev -p 8080",
-    "build": "node log.js build & next build",
-    "dev-nolog": "next dev -p 8080",
-    "build-nolog": "next build"
+    "dev": "next dev -p 8080",
+    "build": "next build",
+    "start": "next start -p 8080",
+    "lint": "next lint",
+    "typecheck": "tsc --noEmit",
+    "format": "prettier --write \"src/**/*.{ts,tsx,css,json}\" \"tests/**/*.{ts,tsx}\"",
+    "format:check": "prettier --check \"src/**/*.{ts,tsx,css,json}\" \"tests/**/*.{ts,tsx}\"",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "assets:normalize": "node scripts/normalize-assets.mjs"
   },
   "dependencies": {
+    "lucide-react": "^1.93.0",
     "next": "15.3.1",
     "phaser": "4.0.0",
     "react": "19.0.0",
-    "react-dom": "19.0.0"
+    "react-dom": "19.0.0",
+    "zustand": "^5.1.0"
   },
   "devDependencies": {
-    "@types/node": "^20",
+    "@playwright/test": "^1.66.0",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@types/node": "^22.20.8",
+    "@types/pngjs": "^6.0.5",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "typescript": "^5"
+    "@vitejs/plugin-react": "^6.3.1",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^15.3.1",
+    "jsdom": "^31.3.0",
+    "pngjs": "^7.0.0",
+    "postcss": "^8.5.35",
+    "prettier": "^3.10.3",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5",
+    "vitest": "^5.1.2"
   }
 }

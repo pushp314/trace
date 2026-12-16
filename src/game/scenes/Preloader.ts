@@ -1,47 +1,90 @@
-import { Scene } from 'phaser';
+import { Scene, Textures } from 'phaser';
+import { resolveAssetUrl } from '@/lib/assets/manifest';
+import { registerCharacterAnimations } from '@/game/systems/characterAnimations';
+import { useGameStore } from '@/stores/gameStore';
 
-export class Preloader extends Scene
-{
-    constructor ()
-    {
+export class Preloader extends Scene {
+    constructor() {
         super('Preloader');
     }
 
-    init ()
-    {
-        //  We loaded this image in our Boot Scene, so we can display it here
-        this.add.image(512, 384, 'background');
+    init(): void {
+        const cx = this.scale.width / 2;
+        const cy = this.scale.height / 2;
 
-        //  A simple progress bar. This is the outline of the bar.
-        this.add.rectangle(512, 384, 468, 32).setStrokeStyle(1, 0xffffff);
+        this.add.rectangle(cx, cy, this.scale.width, this.scale.height, 0x17252e);
+        this.add.rectangle(cx, cy, 180, 14, 0x273b46).setStrokeStyle(1, 0x58b5a6);
+        const bar = this.add.rectangle(cx - 86, cy, 4, 8, 0x58b5a6).setOrigin(0, 0.5);
 
-        //  This is the progress bar itself. It will increase in size from the left based on the % of progress.
-        const bar = this.add.rectangle(512-230, 384, 4, 28, 0xffffff);
-
-        //  Use the 'progress' event emitted by the LoaderPlugin to update the loading bar
         this.load.on('progress', (progress: number) => {
-
-            //  Update the progress bar (our bar is 464px wide, so 100% = 464px)
-            bar.width = 4 + (460 * progress);
-
+            bar.width = 4 + 168 * progress;
         });
     }
 
-    preload ()
-    {
-        //  Load the assets for the game - Replace with your own assets
-        this.load.setPath('assets');
+    preload(): void {
+        this.load.image(
+            'kenney-indoors',
+            resolveAssetUrl('/assets/tilesets/kenney-indoors-packed.png'),
+        );
+        this.load.image(
+            'kenney-modern-city',
+            resolveAssetUrl('/assets/tilesets/kenney-modern-city-packed.png'),
+        );
+        this.load.image(
+            'trace-apartment-extras',
+            resolveAssetUrl('/assets/tilesets/trace-apartment-extras.png'),
+        );
 
-        this.load.image('logo', 'logo.png');
-        this.load.image('star', 'star.png');
+        this.load.spritesheet(
+            'player-python',
+            resolveAssetUrl('/assets/sprites/player-python.png'),
+            {
+                frameWidth: 32,
+                frameHeight: 32,
+            },
+        );
+        this.load.spritesheet(
+            'player-security',
+            resolveAssetUrl('/assets/sprites/player-security.png'),
+            {
+                frameWidth: 32,
+                frameHeight: 32,
+            },
+        );
+        this.load.spritesheet(
+            'npc-caretaker',
+            resolveAssetUrl('/assets/sprites/npc-caretaker.png'),
+            {
+                frameWidth: 32,
+                frameHeight: 32,
+            },
+        );
     }
 
-    create ()
-    {
-        //  When all the assets have loaded, it's often worth creating global objects here that the rest of the game can use.
-        //  For example, you can define global animations here, so we can use them in other scenes.
+    create(): void {
+        const textureKeys = [
+            'kenney-indoors',
+            'kenney-modern-city',
+            'trace-apartment-extras',
+            'player-python',
+            'player-security',
+            'npc-caretaker',
+        ];
+        for (const key of textureKeys) {
+            if (this.textures.exists(key)) {
+                this.textures.get(key).setFilter(Textures.FilterMode.NEAREST);
+            }
+        }
 
-        //  Move to the MainMenu. You could also swap this for a Scene Transition, such as a camera fade.
-        this.scene.start('MainMenu');
+        registerCharacterAnimations(this.anims, 'player-python');
+        registerCharacterAnimations(this.anims, 'player-security');
+        registerCharacterAnimations(this.anims, 'npc-caretaker');
+
+        const screen = useGameStore.getState().screen;
+        if (screen === 'playing') {
+            this.scene.start('ApartmentScene');
+        } else {
+            this.scene.start('MenuBackdropScene');
+        }
     }
 }

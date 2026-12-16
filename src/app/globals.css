@@ -1,0 +1,39 @@
+@import 'tailwindcss';
+
+@theme {
+    --color-midnight: #17252e;
+    --color-slate: #273b46;
+    --color-forest: #456b56;
+    --color-grass: #81ad79;
+    --color-sand: #d8c8a8;
+    --color-cream: #eee7d5;
+    --color-teal: #58b5a6;
+    --color-amber: #d7ac61;
+
+    --font-pixel: var(--font-press-start), 'Courier New', monospace;
+    --font-sans: var(--font-inter), system-ui, -apple-system, sans-serif;
+    --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+}
+
+@layer base {
+    html,
+    body {
+        height: 100%;
+        margin: 0;
+        padding: 0;
+        background-color: #17252e;
+        color: #eee7d5;
+        font-family: var(--font-sans);
+        overflow: hidden;
+    }
+}
+
+.pixelated {
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+}
+
+#game-container canvas {
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+}

@@ -1,8 +1,8 @@
 import { AUTO, Game, Scale, Types } from 'phaser';
-import { ApartmentScene } from './scenes/ApartmentScene';
 import { Boot } from './scenes/Boot';
 import { MenuBackdropScene } from './scenes/MenuBackdropScene';
 import { Preloader } from './scenes/Preloader';
+import { WorldScene } from './scenes/WorldScene';
 
 export const LOGICAL_WIDTH = 384;
 export const LOGICAL_HEIGHT = 216;
@@ -16,6 +16,9 @@ const config: Types.Core.GameConfig = {
     pixelArt: true,
     antialias: false,
     roundPixels: true,
+    audio: {
+        noAudio: true,
+    },
     scale: {
         mode: Scale.FIT,
         autoCenter: Scale.CENTER_BOTH,
@@ -29,7 +32,7 @@ const config: Types.Core.GameConfig = {
             debug: false,
         },
     },
-    scene: [Boot, Preloader, MenuBackdropScene, ApartmentScene],
+    scene: [Boot, Preloader, MenuBackdropScene, WorldScene],
 };
 
 const StartGame = (parent: string): Game => {

@@ -1,7 +1,30 @@
 import { Scene, Textures } from 'phaser';
-import { resolveAssetUrl } from '@/lib/assets/manifest';
 import { registerCharacterAnimations } from '@/game/systems/characterAnimations';
+import { resolveAssetUrl } from '@/lib/assets/manifest';
 import { useGameStore } from '@/stores/gameStore';
+
+const TILESET_ASSETS = [
+    ['kenney-indoors', '/assets/tilesets/kenney-indoors-packed.png'],
+    ['trace-apartment-extras', '/assets/tilesets/trace-apartment-extras.png'],
+    ['kenney-modern-city', '/assets/tilesets/kenney-modern-city-packed.png'],
+    ['trace-world-extras', '/assets/tilesets/trace-world-extras.png'],
+] as const;
+
+const SPRITE_ASSETS = [
+    ['player-python', '/assets/sprites/player-python.png'],
+    ['player-security', '/assets/sprites/player-security.png'],
+    ['npc-caretaker', '/assets/sprites/npc-caretaker.png'],
+    ['npc-adrian', '/assets/sprites/npc-adrian.png'],
+    ['npc-maya', '/assets/sprites/npc-maya.png'],
+    ['npc-elena', '/assets/sprites/npc-elena.png'],
+    ['npc-daniel', '/assets/sprites/npc-daniel.png'],
+    ['npc-evelyn', '/assets/sprites/npc-evelyn.png'],
+    ['npc-marcus', '/assets/sprites/npc-marcus.png'],
+    ['npc-citizen-a', '/assets/sprites/npc-citizen-a.png'],
+    ['npc-citizen-b', '/assets/sprites/npc-citizen-b.png'],
+    ['npc-citizen-c', '/assets/sprites/npc-citizen-c.png'],
+    ['npc-citizen-d', '/assets/sprites/npc-citizen-d.png'],
+] as const;
 
 export class Preloader extends Scene {
     constructor() {
@@ -22,67 +45,34 @@ export class Preloader extends Scene {
     }
 
     preload(): void {
-        this.load.image(
-            'kenney-indoors',
-            resolveAssetUrl('/assets/tilesets/kenney-indoors-packed.png'),
-        );
-        this.load.image(
-            'kenney-modern-city',
-            resolveAssetUrl('/assets/tilesets/kenney-modern-city-packed.png'),
-        );
-        this.load.image(
-            'trace-apartment-extras',
-            resolveAssetUrl('/assets/tilesets/trace-apartment-extras.png'),
-        );
-
-        this.load.spritesheet(
-            'player-python',
-            resolveAssetUrl('/assets/sprites/player-python.png'),
-            {
+        for (const [key, path] of TILESET_ASSETS) {
+            this.load.image(key, resolveAssetUrl(path));
+        }
+        for (const [key, path] of SPRITE_ASSETS) {
+            this.load.spritesheet(key, resolveAssetUrl(path), {
                 frameWidth: 32,
                 frameHeight: 32,
-            },
-        );
-        this.load.spritesheet(
-            'player-security',
-            resolveAssetUrl('/assets/sprites/player-security.png'),
-            {
-                frameWidth: 32,
-                frameHeight: 32,
-            },
-        );
-        this.load.spritesheet(
-            'npc-caretaker',
-            resolveAssetUrl('/assets/sprites/npc-caretaker.png'),
-            {
-                frameWidth: 32,
-                frameHeight: 32,
-            },
-        );
+            });
+        }
     }
 
     create(): void {
-        const textureKeys = [
-            'kenney-indoors',
-            'kenney-modern-city',
-            'trace-apartment-extras',
-            'player-python',
-            'player-security',
-            'npc-caretaker',
-        ];
-        for (const key of textureKeys) {
+        for (const [key] of TILESET_ASSETS) {
             if (this.textures.exists(key)) {
                 this.textures.get(key).setFilter(Textures.FilterMode.NEAREST);
             }
         }
 
-        registerCharacterAnimations(this.anims, 'player-python');
-        registerCharacterAnimations(this.anims, 'player-security');
-        registerCharacterAnimations(this.anims, 'npc-caretaker');
+        for (const [key] of SPRITE_ASSETS) {
+            if (this.textures.exists(key)) {
+                this.textures.get(key).setFilter(Textures.FilterMode.NEAREST);
+                registerCharacterAnimations(this.anims, key);
+            }
+        }
 
         const screen = useGameStore.getState().screen;
         if (screen === 'playing') {
-            this.scene.start('ApartmentScene');
+            this.scene.start('WorldScene');
         } else {
             this.scene.start('MenuBackdropScene');
         }

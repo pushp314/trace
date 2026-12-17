@@ -1,6 +1,6 @@
 {
-  "version": 1,
-  "generatedAt": "2026-12-16T22:22:11.862Z",
+  "version": 3,
+  "generatedAt": "2026-12-17T09:23:02.498Z",
   "tilesets": [
     {
       "id": "kenney-indoors",
@@ -50,14 +50,32 @@
       "columns": 8,
       "rows": 4,
       "notes": "Original 16x16 oak floors, apartment drywall, laptop, Acme ID badge, smart-door, and Nova City dusk window."
+    },
+    {
+      "id": "trace-world-extras",
+      "path": "/assets/tilesets/trace-world-extras.png",
+      "source": "Original TRACE pixel art (authored in TRACE official palette)",
+      "author": "TRACE Project",
+      "license": "CC0 1.0 / Project Original",
+      "width": 128,
+      "height": 64,
+      "tileWidth": 16,
+      "tileHeight": 16,
+      "margin": 0,
+      "spacing": 0,
+      "columns": 8,
+      "rows": 4,
+      "notes": "Original 16x16 lobby marble, corporate/SOC tiles, reception desk, ACME crest, whiteboard, evidence board, server racks, and restricted doors."
     }
   ],
   "spritesheets": [
     {
       "id": "player-python",
+      "role": "Player (Python Engineer)",
       "path": "/assets/sprites/player-python.png",
-      "source": "https://opengameart.org/content/puny-characters",
-      "author": "Shade (OpenGameArt Puny Characters)",
+      "portraitPath": "/assets/portraits/portrait-player-python.png",
+      "source": "https://opengameart.org/content/puny-characters (palette-adapted for TRACE)",
+      "author": "Shade (adapted by TRACE Project)",
       "license": "CC0 1.0 (OpenGameArt listing; zip archive had no embedded License.txt)",
       "width": 768,
       "height": 256,
@@ -108,9 +126,11 @@
     },
     {
       "id": "player-security",
+      "role": "Player (Cybersecurity Engineer)",
       "path": "/assets/sprites/player-security.png",
-      "source": "https://opengameart.org/content/puny-characters",
-      "author": "Shade (OpenGameArt Puny Characters)",
+      "portraitPath": "/assets/portraits/portrait-player-security.png",
+      "source": "https://opengameart.org/content/puny-characters (palette-adapted for TRACE)",
+      "author": "Shade (adapted by TRACE Project)",
       "license": "CC0 1.0 (OpenGameArt listing; zip archive had no embedded License.txt)",
       "width": 768,
       "height": 256,
@@ -161,10 +181,562 @@
     },
     {
       "id": "npc-caretaker",
+      "role": "Arthur Vance (Building Caretaker)",
       "path": "/assets/sprites/npc-caretaker.png",
+      "portraitPath": "/assets/portraits/portrait-arthur.png",
       "source": "https://opengameart.org/content/puny-characters (palette-adapted for TRACE)",
       "author": "Shade (adapted by TRACE Project)",
-      "license": "CC0 1.0",
+      "license": "CC0 1.0 (OpenGameArt listing; zip archive had no embedded License.txt)",
+      "width": 768,
+      "height": 256,
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "margin": 0,
+      "spacing": 0,
+      "columns": 24,
+      "rows": 8,
+      "animations": {
+        "idle_down": [
+          0
+        ],
+        "walk_down": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "idle_right": [
+          48
+        ],
+        "walk_right": [
+          49,
+          50,
+          51,
+          52
+        ],
+        "idle_up": [
+          96
+        ],
+        "walk_up": [
+          97,
+          98,
+          99,
+          100
+        ],
+        "idle_left": [
+          144
+        ],
+        "walk_left": [
+          145,
+          146,
+          147,
+          148
+        ]
+      }
+    },
+    {
+      "id": "npc-adrian",
+      "role": "Adrian Cole (Senior Python Engineer)",
+      "path": "/assets/sprites/npc-adrian.png",
+      "portraitPath": "/assets/portraits/portrait-adrian.png",
+      "source": "https://opengameart.org/content/puny-characters (palette-adapted for TRACE)",
+      "author": "Shade (adapted by TRACE Project)",
+      "license": "CC0 1.0 (OpenGameArt listing; zip archive had no embedded License.txt)",
+      "width": 768,
+      "height": 256,
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "margin": 0,
+      "spacing": 0,
+      "columns": 24,
+      "rows": 8,
+      "animations": {
+        "idle_down": [
+          0
+        ],
+        "walk_down": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "idle_right": [
+          48
+        ],
+        "walk_right": [
+          49,
+          50,
+          51,
+          52
+        ],
+        "idle_up": [
+          96
+        ],
+        "walk_up": [
+          97,
+          98,
+          99,
+          100
+        ],
+        "idle_left": [
+          144
+        ],
+        "walk_left": [
+          145,
+          146,
+          147,
+          148
+        ]
+      }
+    },
+    {
+      "id": "npc-maya",
+      "role": "Maya Chen (Backend Engineer)",
+      "path": "/assets/sprites/npc-maya.png",
+      "portraitPath": "/assets/portraits/portrait-maya.png",
+      "source": "https://opengameart.org/content/puny-characters (palette-adapted for TRACE)",
+      "author": "Shade (adapted by TRACE Project)",
+      "license": "CC0 1.0 (OpenGameArt listing; zip archive had no embedded License.txt)",
+      "width": 768,
+      "height": 256,
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "margin": 0,
+      "spacing": 0,
+      "columns": 24,
+      "rows": 8,
+      "animations": {
+        "idle_down": [
+          0
+        ],
+        "walk_down": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "idle_right": [
+          48
+        ],
+        "walk_right": [
+          49,
+          50,
+          51,
+          52
+        ],
+        "idle_up": [
+          96
+        ],
+        "walk_up": [
+          97,
+          98,
+          99,
+          100
+        ],
+        "idle_left": [
+          144
+        ],
+        "walk_left": [
+          145,
+          146,
+          147,
+          148
+        ]
+      }
+    },
+    {
+      "id": "npc-elena",
+      "role": "Elena Ward (Senior Security Engineer)",
+      "path": "/assets/sprites/npc-elena.png",
+      "portraitPath": "/assets/portraits/portrait-elena.png",
+      "source": "https://opengameart.org/content/puny-characters (palette-adapted for TRACE)",
+      "author": "Shade (adapted by TRACE Project)",
+      "license": "CC0 1.0 (OpenGameArt listing; zip archive had no embedded License.txt)",
+      "width": 768,
+      "height": 256,
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "margin": 0,
+      "spacing": 0,
+      "columns": 24,
+      "rows": 8,
+      "animations": {
+        "idle_down": [
+          0
+        ],
+        "walk_down": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "idle_right": [
+          48
+        ],
+        "walk_right": [
+          49,
+          50,
+          51,
+          52
+        ],
+        "idle_up": [
+          96
+        ],
+        "walk_up": [
+          97,
+          98,
+          99,
+          100
+        ],
+        "idle_left": [
+          144
+        ],
+        "walk_left": [
+          145,
+          146,
+          147,
+          148
+        ]
+      }
+    },
+    {
+      "id": "npc-daniel",
+      "role": "Daniel Brooks (Security Analyst)",
+      "path": "/assets/sprites/npc-daniel.png",
+      "portraitPath": "/assets/portraits/portrait-daniel.png",
+      "source": "https://opengameart.org/content/puny-characters (palette-adapted for TRACE)",
+      "author": "Shade (adapted by TRACE Project)",
+      "license": "CC0 1.0 (OpenGameArt listing; zip archive had no embedded License.txt)",
+      "width": 768,
+      "height": 256,
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "margin": 0,
+      "spacing": 0,
+      "columns": 24,
+      "rows": 8,
+      "animations": {
+        "idle_down": [
+          0
+        ],
+        "walk_down": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "idle_right": [
+          48
+        ],
+        "walk_right": [
+          49,
+          50,
+          51,
+          52
+        ],
+        "idle_up": [
+          96
+        ],
+        "walk_up": [
+          97,
+          98,
+          99,
+          100
+        ],
+        "idle_left": [
+          144
+        ],
+        "walk_left": [
+          145,
+          146,
+          147,
+          148
+        ]
+      }
+    },
+    {
+      "id": "npc-evelyn",
+      "role": "Evelyn Hart (Acme Labs Receptionist)",
+      "path": "/assets/sprites/npc-evelyn.png",
+      "portraitPath": "/assets/portraits/portrait-evelyn.png",
+      "source": "https://opengameart.org/content/puny-characters (palette-adapted for TRACE)",
+      "author": "Shade (adapted by TRACE Project)",
+      "license": "CC0 1.0 (OpenGameArt listing; zip archive had no embedded License.txt)",
+      "width": 768,
+      "height": 256,
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "margin": 0,
+      "spacing": 0,
+      "columns": 24,
+      "rows": 8,
+      "animations": {
+        "idle_down": [
+          0
+        ],
+        "walk_down": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "idle_right": [
+          48
+        ],
+        "walk_right": [
+          49,
+          50,
+          51,
+          52
+        ],
+        "idle_up": [
+          96
+        ],
+        "walk_up": [
+          97,
+          98,
+          99,
+          100
+        ],
+        "idle_left": [
+          144
+        ],
+        "walk_left": [
+          145,
+          146,
+          147,
+          148
+        ]
+      }
+    },
+    {
+      "id": "npc-marcus",
+      "role": "Marcus Vale (Operations Director)",
+      "path": "/assets/sprites/npc-marcus.png",
+      "portraitPath": "/assets/portraits/portrait-marcus.png",
+      "source": "https://opengameart.org/content/puny-characters (palette-adapted for TRACE)",
+      "author": "Shade (adapted by TRACE Project)",
+      "license": "CC0 1.0 (OpenGameArt listing; zip archive had no embedded License.txt)",
+      "width": 768,
+      "height": 256,
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "margin": 0,
+      "spacing": 0,
+      "columns": 24,
+      "rows": 8,
+      "animations": {
+        "idle_down": [
+          0
+        ],
+        "walk_down": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "idle_right": [
+          48
+        ],
+        "walk_right": [
+          49,
+          50,
+          51,
+          52
+        ],
+        "idle_up": [
+          96
+        ],
+        "walk_up": [
+          97,
+          98,
+          99,
+          100
+        ],
+        "idle_left": [
+          144
+        ],
+        "walk_left": [
+          145,
+          146,
+          147,
+          148
+        ]
+      }
+    },
+    {
+      "id": "npc-citizen-a",
+      "role": "Nova City Citizen (Iris Patel)",
+      "path": "/assets/sprites/npc-citizen-a.png",
+      "portraitPath": "/assets/portraits/portrait-citizen-a.png",
+      "source": "https://opengameart.org/content/puny-characters (palette-adapted for TRACE)",
+      "author": "Shade (adapted by TRACE Project)",
+      "license": "CC0 1.0 (OpenGameArt listing; zip archive had no embedded License.txt)",
+      "width": 768,
+      "height": 256,
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "margin": 0,
+      "spacing": 0,
+      "columns": 24,
+      "rows": 8,
+      "animations": {
+        "idle_down": [
+          0
+        ],
+        "walk_down": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "idle_right": [
+          48
+        ],
+        "walk_right": [
+          49,
+          50,
+          51,
+          52
+        ],
+        "idle_up": [
+          96
+        ],
+        "walk_up": [
+          97,
+          98,
+          99,
+          100
+        ],
+        "idle_left": [
+          144
+        ],
+        "walk_left": [
+          145,
+          146,
+          147,
+          148
+        ]
+      }
+    },
+    {
+      "id": "npc-citizen-b",
+      "role": "Nova City Citizen (Omar Reyes)",
+      "path": "/assets/sprites/npc-citizen-b.png",
+      "portraitPath": "/assets/portraits/portrait-citizen-b.png",
+      "source": "https://opengameart.org/content/puny-characters (palette-adapted for TRACE)",
+      "author": "Shade (adapted by TRACE Project)",
+      "license": "CC0 1.0 (OpenGameArt listing; zip archive had no embedded License.txt)",
+      "width": 768,
+      "height": 256,
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "margin": 0,
+      "spacing": 0,
+      "columns": 24,
+      "rows": 8,
+      "animations": {
+        "idle_down": [
+          0
+        ],
+        "walk_down": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "idle_right": [
+          48
+        ],
+        "walk_right": [
+          49,
+          50,
+          51,
+          52
+        ],
+        "idle_up": [
+          96
+        ],
+        "walk_up": [
+          97,
+          98,
+          99,
+          100
+        ],
+        "idle_left": [
+          144
+        ],
+        "walk_left": [
+          145,
+          146,
+          147,
+          148
+        ]
+      }
+    },
+    {
+      "id": "npc-citizen-c",
+      "role": "Nova City Citizen (Nora Cho)",
+      "path": "/assets/sprites/npc-citizen-c.png",
+      "portraitPath": "/assets/portraits/portrait-citizen-c.png",
+      "source": "https://opengameart.org/content/puny-characters (palette-adapted for TRACE)",
+      "author": "Shade (adapted by TRACE Project)",
+      "license": "CC0 1.0 (OpenGameArt listing; zip archive had no embedded License.txt)",
+      "width": 768,
+      "height": 256,
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "margin": 0,
+      "spacing": 0,
+      "columns": 24,
+      "rows": 8,
+      "animations": {
+        "idle_down": [
+          0
+        ],
+        "walk_down": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "idle_right": [
+          48
+        ],
+        "walk_right": [
+          49,
+          50,
+          51,
+          52
+        ],
+        "idle_up": [
+          96
+        ],
+        "walk_up": [
+          97,
+          98,
+          99,
+          100
+        ],
+        "idle_left": [
+          144
+        ],
+        "walk_left": [
+          145,
+          146,
+          147,
+          148
+        ]
+      }
+    },
+    {
+      "id": "npc-citizen-d",
+      "role": "Nova City Citizen (Samir Gupta)",
+      "path": "/assets/sprites/npc-citizen-d.png",
+      "portraitPath": "/assets/portraits/portrait-citizen-d.png",
+      "source": "https://opengameart.org/content/puny-characters (palette-adapted for TRACE)",
+      "author": "Shade (adapted by TRACE Project)",
+      "license": "CC0 1.0 (OpenGameArt listing; zip archive had no embedded License.txt)",
       "width": 768,
       "height": 256,
       "frameWidth": 32,
@@ -229,6 +801,22 @@
       "spacing": 0,
       "columns": 30,
       "rows": 33
+    },
+    {
+      "id": "trace-item-icons",
+      "path": "/assets/ui/trace-item-icons.png",
+      "source": "Original TRACE pixel art (authored in TRACE official palette)",
+      "author": "TRACE Project",
+      "license": "CC0 1.0 / Project Original",
+      "width": 128,
+      "height": 64,
+      "tileWidth": 16,
+      "tileHeight": 16,
+      "margin": 0,
+      "spacing": 0,
+      "columns": 8,
+      "rows": 4,
+      "notes": "Original 16x16 pixel-art item, software tool, and evidence category icons."
     }
   ]
 }

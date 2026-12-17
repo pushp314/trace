@@ -2,6 +2,32 @@
 
 All notable milestones and architectural changes to **TRACE — The Art of Investigation** will be recorded in this file.
 
+## [0.5.0] - 2026-12-17 — TRACE-005: Python Runtime, Engineering Missions & Software Equipment
+
+### Added
+- **Isolated Browser Python Runtime (`src/features/python-runtime/`)**: Integrated genuine local `pyodide@314.0.8` execution (`scripts/sync-pyodide.mjs` -> `public/pyodide/`), CORS policy strictly on `/pyodide/:path*` (`next.config.mjs`), opaque `<iframe sandbox="allow-scripts">` with strict CSP (`default-src 'none'`, `connect-src ${origin}/pyodide/ blob: data:`), ES Module Web Worker with runtime `fetch`/`XMLHttpRequest`/`WebSocket` locks, unique `requestId` + schema-validated message protocol, `32 KB` output stream capping, `16 KB` source / `64 KB` input limits, hard timeouts, and clean Stop cancellation/recovery.
+- **Upgraded Code Studio, Work Portal & New Toolbox App**: Extended Monaco Code Studio with Run, Run Tests, Stop, Save (plus 1.2s debounced workspace persistence), Reset confirmation, runtime status badge, error line highlighting + beginner traceback explanations linked to Knowledge Base articles, behavioural test results panel, mission requirements, and 5-stage progressive Adrian Cole / Maya Chen hints. Gated Work Portal assignment submission on matching tested code hashes (invalidated immediately on post-pass edits). Added **Toolbox** app to inspect validated snapshots and execute unlocked tools (`Transaction Calculator`, `Data Validator`, `Record Comparator`) against synthetic datasets.
+- **Python Missions, Story Reveals & Save v5**: Upgraded `PY-001 — The Broken Routine` (`calculate_total`), added `PY-002 — The Missing Records` (`process_records` & `MIRROR-SYNC` reveal) and `PY-003 — The Duplicate Employee` (`compare_employee_records` & `E-0412` brother cohort clue), expanded Python Knowledge Base, wired consistent `ACM-0172` employee identifier + `mirror_0172.json` reveal, and upgraded local save schema to `v5` (`trace_save_v5`) with `v1`–`v4` migration preserving player code edits.
+
+## [0.4.0] - 2026-12-17 — TRACE-004: TRACE OS, Interactive Workstations & Virtual Applications
+
+### Added
+- **Workstation & Window Architecture**: Added `WorkstationManager` (`ws_apartment_pc`, `ws_engineering_b2`, `ws_security_a2`), `appRegistry.ts`, `WindowManager.ts` (dragging, resizing, focus stacking, singleton reuse, minimize/maximize, viewport boundary clamping), `useTraceOsStore.ts`, `WindowFrame.tsx`, and `TraceOsDesktop.tsx`.
+- **Virtual Filesystem & Terminal**: Added `VirtualFileSystem.ts` and `virtualFilesCatalog.ts` (`/home/user`, `/home/intern`, `/home/analyst`) with path traversal defense, read-only guards, CSV/JSON/MD/PY/LOG previews, and `TerminalRegistry.ts` supporting `help`, `clear`, `pwd`, `ls`, `cd`, `cat`, `whoami`, `date`, `history`, `echo` while safely rejecting unsupported commands.
+- **Workstation Applications**: Built Messages (conditional career threads, attachments, predefined replies), File Explorer (auto-logging story evidence once), Work Portal (synced directly with `QuestEngine`), **Code Studio** (Monaco Editor loaded locally with Python syntax highlighting, file tabs, save/unsaved tracking, prerecorded `PY-001` traceback, and explicit `TRACE-005` Pyodide boundary), **Security Center** (`SEC-001` simulated authentication events, filter/sort, analyst notes), Evidence app, Knowledge Base (14 career guides), Journal Summary, and extended Settings + Notification Center.
+- **Persistence & Verification**: Upgraded local save schema to `v4` (`trace_save_v4`) persisting virtual file edits, discovered files, terminal history, replies, workstation notes, and notifications with migration from `v1`/`v2`/`v3`. Verified with 35 passing Vitest unit tests, strict TypeScript/ESLint/Next build, and Playwright E2E coverage across both career workstations.
+
+## [0.3.0] - 2026-12-17 — TRACE-003: Career Progression, Quest Engine, Inventory & Evidence System
+
+### Added
+- **Progression & Rank Systems**: Added `ProgressionEngine.ts` (`100*(L-1)*L/2` XP curve, multi-level gains, skill point grants) and 7-tier Python & Cybersecurity rank ladders explicitly separating level eligibility from mission/skill prerequisites.
+- **Quest, Skill, Inventory, Evidence & Reward Engines**: Added `QuestEngine.ts` (5 categories, DFS cycle detection), `SkillTreeEngine.ts` (8 branches, 36 skills, 9 Software-as-Equipment tool abilities), `InventoryEngine.ts` (8 categories, story-essential item lock, pixel icons in `public/assets/ui/trace-item-icons.png`), `EvidenceEngine.ts` (observed facts vs witness statements vs hypotheses + notes), and idempotent `RewardEngine.ts` + `ProfileModal`, `SkillTreeModal`, upgraded `JournalModal`, `InventoryModal`, `EvidenceBoardModal`, and `trace_save_v3` migration.
+
+## [0.2.0] - 2026-12-17 — TRACE-002: World Exploration, NPCs & Story Engine
+
+### Added
+- **5-Map World & Story Engine**: Replaced single-scene setup with reusable `WorldManager` and `WorldScene`, adding `nova_city` (`64×40`), `acme_reception` (`30×22`), `engineering_dept` (`36×24`), and `security_dept` (`36×24`), `11` NPCs with pixel portraits, `trace-world-extras.png` tileset, `DialogueEngine` + bottom RPG `DialogueBox`, 12-objective opening quest, Journal World Map, `gameEvents` typed event bus, WebAudio ambience, and `trace_save_v2` migration.
+
 ## [0.1.0] - 2026-12-17 — TRACE-001: First Playable Environment
 
 ### Added

@@ -79,10 +79,16 @@ export function CreditsModal({ onClose }: CreditsModalProps) {
                             </li>
                             <li>
                                 <span className="font-semibold text-cream">
-                                    TRACE Apartment Extras
+                                    TRACE Original Pixel Art
                                 </span>{' '}
-                                — Original 16×16 interior &amp; investigation props authored for
-                                TRACE
+                                — Custom 16×16 apartment, corporate lobby, engineering &amp; SOC
+                                tilesets, plus 32×32 character portraits authored for TRACE
+                            </li>
+                            <li>
+                                <span className="font-semibold text-cream">
+                                    Procedural WebAudio Ambience &amp; SFX
+                                </span>{' '}
+                                — Synthesized locally in-browser (no external copyrighted audio)
                             </li>
                         </ul>
                     </div>

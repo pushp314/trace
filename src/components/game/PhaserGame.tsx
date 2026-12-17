@@ -74,7 +74,7 @@ export const PhaserGame = forwardRef<IRefPhaserGame, IProps>(function PhaserGame
         const game = gameRef.current;
         if (!game) return;
 
-        const targetKey = screen === 'playing' ? 'ApartmentScene' : 'MenuBackdropScene';
+        const targetKey = screen === 'playing' ? 'WorldScene' : 'MenuBackdropScene';
         if (!game.scene.getScene(targetKey)) return;
 
         // Wait until Preloader finishes before switching
@@ -84,10 +84,10 @@ export const PhaserGame = forwardRef<IRefPhaserGame, IProps>(function PhaserGame
             if (game.scene.isActive('MenuBackdropScene')) {
                 game.scene.stop('MenuBackdropScene');
             }
-            game.scene.start('ApartmentScene');
+            game.scene.start('WorldScene');
         } else {
-            if (game.scene.isActive('ApartmentScene')) {
-                game.scene.stop('ApartmentScene');
+            if (game.scene.isActive('WorldScene')) {
+                game.scene.stop('WorldScene');
             }
             if (!game.scene.isActive('MenuBackdropScene')) {
                 game.scene.start('MenuBackdropScene');

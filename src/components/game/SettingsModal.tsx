@@ -1,6 +1,6 @@
 'use client';
 
-import { Volume2, VolumeX, X } from 'lucide-react';
+import { Music, Volume2, VolumeX, X } from 'lucide-react';
 import { useGameStore } from '@/stores/gameStore';
 
 interface SettingsModalProps {
@@ -19,7 +19,7 @@ export function SettingsModal({ onClose, inGame = false }: SettingsModalProps) {
             role="dialog"
             aria-modal="true"
             aria-label="Game Settings"
-            className="fixed inset-0 z-50 flex items-center justify-center bg-midnight/80 p-4 backdrop-blur-xs"
+            className="pointer-events-auto fixed inset-0 z-50 flex items-center justify-center bg-midnight/80 p-4 backdrop-blur-xs"
         >
             <div className="w-full max-w-md border-2 border-teal bg-slate p-6 text-cream shadow-2xl">
                 <div className="mb-4 flex items-center justify-between border-b border-cream/20 pb-3">
@@ -34,11 +34,11 @@ export function SettingsModal({ onClose, inGame = false }: SettingsModalProps) {
                     </button>
                 </div>
 
-                <div className="space-y-4 text-sm">
-                    {/* Audio toggle & volume */}
+                <div className="space-y-3 text-sm">
+                    {/* Master Sound & Ambience */}
                     <div className="border border-cream/15 bg-midnight/60 p-3">
                         <div className="flex items-center justify-between">
-                            <span className="font-medium text-cream">Sound Effects</span>
+                            <span className="font-medium text-cream">Master Audio / SFX</span>
                             <button
                                 type="button"
                                 onClick={() => updateSettings({ sfxEnabled: !settings.sfxEnabled })}
@@ -60,7 +60,7 @@ export function SettingsModal({ onClose, inGame = false }: SettingsModalProps) {
                             </button>
                         </div>
                         <div className="mt-3 flex items-center gap-3">
-                            <span className="text-xs text-sand">Volume</span>
+                            <span className="text-xs text-sand">Master Vol</span>
                             <input
                                 type="range"
                                 min={0}
@@ -69,33 +69,71 @@ export function SettingsModal({ onClose, inGame = false }: SettingsModalProps) {
                                 onChange={(e) =>
                                     updateSettings({ sfxVolume: Number(e.target.value) / 100 })
                                 }
-                                aria-label="Sound effects volume"
+                                aria-label="Master audio volume"
                                 className="flex-1 accent-teal"
                             />
                             <span className="w-9 text-right font-mono text-xs text-cream">
                                 {Math.round(settings.sfxVolume * 100)}%
                             </span>
                         </div>
+                        <div className="mt-3 flex items-center justify-between border-t border-cream/10 pt-2.5">
+                            <span className="flex items-center gap-1.5 text-xs text-sand">
+                                <Music className="h-3.5 w-3.5 text-teal" /> Room Ambience
+                            </span>
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    updateSettings({ ambienceEnabled: !settings.ambienceEnabled })
+                                }
+                                className={`border px-2.5 py-1 text-xs transition ${
+                                    settings.ambienceEnabled
+                                        ? 'border-teal bg-teal/20 text-teal'
+                                        : 'border-cream/25 bg-slate text-cream/60'
+                                }`}
+                            >
+                                {settings.ambienceEnabled ? 'On' : 'Off'}
+                            </button>
+                        </div>
                     </div>
 
-                    {/* Text speed */}
-                    <div className="flex items-center justify-between border border-cream/15 bg-midnight/60 p-3">
-                        <span className="font-medium text-cream">Dialogue Speed</span>
-                        <div className="flex gap-1.5">
-                            {(['normal', 'fast'] as const).map((speed) => (
-                                <button
-                                    key={speed}
-                                    type="button"
-                                    onClick={() => updateSettings({ textSpeed: speed })}
-                                    className={`border px-2.5 py-1 text-xs capitalize transition ${
-                                        settings.textSpeed === speed
-                                            ? 'border-teal bg-teal text-midnight font-semibold'
-                                            : 'border-cream/25 bg-slate text-cream/80 hover:border-teal/60'
-                                    }`}
-                                >
-                                    {speed}
-                                </button>
-                            ))}
+                    {/* Typewriter toggle & speed */}
+                    <div className="space-y-2.5 border border-cream/15 bg-midnight/60 p-3">
+                        <div className="flex items-center justify-between">
+                            <span className="font-medium text-cream">Typewriter Dialogue</span>
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    updateSettings({
+                                        typewriterEnabled: !settings.typewriterEnabled,
+                                    })
+                                }
+                                className={`border px-2.5 py-1 text-xs transition ${
+                                    settings.typewriterEnabled
+                                        ? 'border-teal bg-teal/20 text-teal'
+                                        : 'border-cream/25 bg-slate text-cream/60'
+                                }`}
+                            >
+                                {settings.typewriterEnabled ? 'Enabled' : 'Instant'}
+                            </button>
+                        </div>
+                        <div className="flex items-center justify-between">
+                            <span className="text-xs text-sand">Dialogue Speed</span>
+                            <div className="flex gap-1.5">
+                                {(['normal', 'fast'] as const).map((speed) => (
+                                    <button
+                                        key={speed}
+                                        type="button"
+                                        onClick={() => updateSettings({ textSpeed: speed })}
+                                        className={`border px-2.5 py-1 text-xs capitalize transition ${
+                                            settings.textSpeed === speed
+                                                ? 'border-teal bg-teal font-semibold text-midnight'
+                                                : 'border-cream/25 bg-slate text-cream/80 hover:border-teal/60'
+                                        }`}
+                                    >
+                                        {speed}
+                                    </button>
+                                ))}
+                            </div>
                         </div>
                     </div>
 
@@ -113,7 +151,7 @@ export function SettingsModal({ onClose, inGame = false }: SettingsModalProps) {
                                     onClick={() => updateSettings({ scalingMode: mode })}
                                     className={`border px-2.5 py-1 text-xs capitalize transition ${
                                         settings.scalingMode === mode
-                                            ? 'border-teal bg-teal text-midnight font-semibold'
+                                            ? 'border-teal bg-teal font-semibold text-midnight'
                                             : 'border-cream/25 bg-slate text-cream/80 hover:border-teal/60'
                                     }`}
                                 >

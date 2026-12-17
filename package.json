@@ -4,8 +4,8 @@
   "description": "TRACE — The Art of Investigation. A story-driven technological investigation RPG.",
   "private": true,
   "scripts": {
-    "dev": "next dev -p 8080",
-    "build": "next build",
+    "dev": "node scripts/sync-pyodide.mjs && rm -rf .next-dev && NEXT_DIST_DIR=.next-dev next dev -p 8080",
+    "build": "node scripts/sync-pyodide.mjs && rm -rf .next && next build",
     "start": "next start -p 8080",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
@@ -13,12 +13,16 @@
     "format:check": "prettier --check \"src/**/*.{ts,tsx,css,json}\" \"tests/**/*.{ts,tsx}\"",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "assets:normalize": "node scripts/normalize-assets.mjs"
+    "assets:normalize": "node scripts/normalize-assets.mjs",
+    "pyodide:sync": "node scripts/sync-pyodide.mjs"
   },
   "dependencies": {
+    "@monaco-editor/react": "^4.7.0",
     "lucide-react": "^1.93.0",
+    "monaco-editor": "^0.58.0",
     "next": "15.3.1",
     "phaser": "4.0.0",
+    "pyodide": "^314.0.8",
     "react": "19.0.0",
     "react-dom": "19.0.0",
     "zustand": "^5.1.0"
@@ -26,6 +30,7 @@
   "devDependencies": {
     "@playwright/test": "^1.66.0",
     "@tailwindcss/postcss": "^4.3.5",
+    "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
     "@types/node": "^22.20.8",
@@ -41,6 +46,7 @@
     "prettier": "^3.10.3",
     "tailwindcss": "^4.3.5",
     "typescript": "^5",
+    "vite": "^8.4.4",
     "vitest": "^5.1.2"
   }
 }

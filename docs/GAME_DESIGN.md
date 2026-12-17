@@ -113,17 +113,12 @@ Mentorship model:
 
 ## 8. TRACE OS (In-Game Computer)
 
-Interacting with an in-game computer opens a simulated desktop environment housing:
-- **Messages**: Workplace communications and cryptic leads (e.g., from colleagues, mentors, N).
-- **Work Portal**: Career assignments, briefings, submission validation, and rank status.
-- **Case Files**: Active investigation threads, timelines, and linked clues.
-- **Terminal**: Deterministic simulated command environment for inspection and investigation.
-- **Code Studio**: Monaco-backed Python workspace connected to isolated Pyodide test execution.
-- **Evidence**: Collected artifacts, inspected records, and metadata.
-- **Journal**: Personal notes, brother investigation clues, and character notes.
-- **Security Lab**: Deterministic log/permission/code-review/incident remediation workspace.
+Interacting with a computer workstation opens the embedded **TRACE OS** desktop environment (`WorkstationManager`), scoped cleanly per machine:
+- **Personal Laptop (`APT-4B-PERSONAL`)**: Messages, File Explorer (personal documents), Knowledge Base, Journal Summary, and Settings.
+- **Engineering Workstation (`ACME-ENG-B2`)**: Messages, Work Portal (`PY-001`, `PY-002`, `PY-003` submission gating), File Explorer (`/home/intern/`), simulated Terminal, **Code Studio** (Monaco Editor + isolated browser Pyodide runtime, behavioural test runner, error diagnostics, and progressive mentor guidance), **Toolbox** (Software-as-Equipment runner on synthetic datasets), Evidence, Knowledge Base, Journal Summary, and Settings.
+- **Security Workstation (`ACME-SOC-A2`)**: Messages, Work Portal (`SEC-001`), File Explorer (`/home/analyst/`), simulated Terminal, **Security Center** (synthetic authentication telemetry triage; full conclusion validation arrives in `TRACE-006`), Evidence, Knowledge Base, Journal Summary, and Settings.
 
-**Milestone Integrity Rule**: Only enable TRACE OS applications that are actually implemented in the current milestone; never display stubbed/nonfunctional controls as completed features.
+**Milestone Integrity Rule**: Only applications and features implemented for the active milestone are enabled; future features (automated `SEC-001` grading) remain visibly labeled for `TRACE-006`.
 
 ---
 

@@ -9,8 +9,12 @@ Development follows strict milestone-by-milestone execution. Each milestone is i
 | Milestone | Scope | Status |
 |---|---|---|
 | **M0: Project Initialization & Spec Recording** | Inspect starter template, record full master specification in `AGENTS.md`, `README.md`, and `docs/*` | **Completed** |
-| **TRACE-001: First Playable Environment** | Next.js App Router, Tailwind, Phaser 4 (`384×216`), normalized CC0/OGA assets, Main Menu, Career Select, `24×18` Apartment, 4-dir player + collision, Arthur Vance NPC, TRACE OS Messages, HUD, `"A New Beginning"` quest, local guest saves, Vitest + Playwright | **Completed** |
-| **TRACE-002+: Future Milestones** | Nova City / Acme Labs zones, Python Studio (Monaco + isolated Pyodide), Security Lab, PostgreSQL + Prisma + Auth.js, Cloudflare R2 | **Awaiting Milestone Specification** |
+| **TRACE-001: First Playable Environment** | Next.js App Router, Tailwind, Phaser 4 (`384×216`), normalized CC0/OGA assets, Main Menu, Career Select, `24×18` Apartment, 4-dir player + collision, Arthur Vance NPC, HUD, local guest saves | **Completed** |
+| **TRACE-002: World Exploration, NPCs & Story Engine** | 5 interconnected maps (`WorldManager`/`WorldScene`), 11 NPCs, conditional `DialogueEngine`, bottom RPG `DialogueBox`, 12-objective intro + career intros (`PY-001`/`SEC-001`), Journal World Map, `gameEvents`, Save v2, WebAudio ambience | **Completed** |
+| **TRACE-003: Career Progression, Quest Engine, Inventory & Evidence** | `ProgressionEngine` (`100*(L-1)*L/2` + rank gate separation), `QuestEngine`, `SkillTreeEngine` (8 branches + Software Tools), `InventoryEngine` (pixel `trace-item-icons.png`), `EvidenceEngine` + Board, idempotent `RewardEngine`, Save v3 | **Completed** |
+| **TRACE-004: TRACE OS, Interactive Workstations & Virtual Apps** | `WorkstationManager` (`APT-4B`, `ENG-B2`, `SOC-A2`), `WindowManager` + Desktop Shell, `VirtualFileSystem` + File Explorer, Messages w/ threads & replies, Work Portal, simulated `TerminalRegistry`, Monaco **Code Studio**, **Security Center**, Evidence, Knowledge Base (14 articles), Settings, Notification Center, Save v4 | **Completed** |
+| **TRACE-005: Python Runtime, Engineering Missions & Software Equipment** | Isolated browser Pyodide runtime (`pyodide@314.0.8`), opaque sandbox iframe + CSP + Module Worker, `PythonExecutionController`, behavioural test runner, **Code Studio** execution/errors/mentor hints, **Toolbox** app, `PY-001`, `PY-002`, `PY-003`, Work Portal submission, MIRROR storyline reveals, expanded Python KB, Save v5 | **Completed** |
+| **TRACE-006+: Security Lab Grading, DB & Cloud** | Deterministic `SEC-001`+ Security Lab grading, PostgreSQL + Prisma + Auth.js, Cloudflare R2 | **Planned (Next Milestones)** |
 
 ---
 

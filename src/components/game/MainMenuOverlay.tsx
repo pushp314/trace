@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { BookOpen, Play, RotateCcw, Settings } from 'lucide-react';
 import { CAREERS } from '@/content/careers';
+import { OPENING_QUEST } from '@/content/quests/openingQuest';
 import { CreditsModal } from '@/components/game/CreditsModal';
 import { SettingsModal } from '@/components/game/SettingsModal';
 import { useGameStore } from '@/stores/gameStore';
@@ -76,8 +77,14 @@ export function MainMenuOverlay() {
                         </span>
                         {hasSave && savedPreview && (
                             <span className="mt-1 font-mono text-[11px] opacity-85">
-                                {savedPreview.playerName} • {CAREERS[savedPreview.career].title} (
-                                {savedPreview.completedObjectives.length}/4)
+                                {savedPreview.playerName} • Lv. {savedPreview.level}{' '}
+                                {CAREERS[savedPreview.career].title} (
+                                {
+                                    OPENING_QUEST.objectives.filter((o) =>
+                                        savedPreview.completedObjectives.includes(o.id),
+                                    ).length
+                                }
+                                /12)
                             </span>
                         )}
                     </button>

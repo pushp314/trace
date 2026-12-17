@@ -17,6 +17,7 @@ import {
 import { CAREERS } from '@/content/careers';
 import { PYTHON_EXERCISE_BY_MISSION } from '@/content/python/exercises/pythonExercises';
 import { QUESTS_CATALOG } from '@/content/quests/questsCatalog';
+import { SECURITY_INCIDENT_SPECS } from '@/content/security/incidentsCatalog';
 import { hashPythonSource } from '@/features/python-runtime/protocol/messageProtocol';
 import { useTraceOsStore } from '@/features/trace-os/stores/useTraceOsStore';
 import { evaluateQuestState } from '@/game/systems/QuestEngine';
@@ -55,7 +56,12 @@ export function WorkPortalApp() {
                 unlockedMissions,
             }),
         )
-        .filter((entry) => entry.state !== 'locked' || entry.quest.id === 'py_001');
+        .filter(
+            (entry) =>
+                entry.state !== 'locked' ||
+                entry.quest.id === 'py_001' ||
+                entry.quest.id === 'sec_001',
+        );
 
     const defaultTicket =
         relevantQuests.find(
@@ -76,15 +82,14 @@ export function WorkPortalApp() {
 
     const selectedMissionId = selectedEntry?.quest.id as MissionId | undefined;
     const pythonEx = selectedMissionId ? PYTHON_EXERCISE_BY_MISSION[selectedMissionId] : undefined;
+    const securitySpec = Object.values(SECURITY_INCIDENT_SPECS).find(
+        (s) => s.missionId === selectedMissionId,
+    );
 
     const relatedFiles = pythonEx
         ? [...pythonEx.editableFilePaths, ...pythonEx.readOnlyFixturePaths]
-        : selectedEntry?.quest.id === 'sec_001'
-          ? [
-                '/home/analyst/cases/SEC-001/authentication.log',
-                '/home/analyst/cases/SEC-001/employee-statement.txt',
-                '/home/analyst/cases/SEC-001/device-records.json',
-            ]
+        : securitySpec
+          ? securitySpec.relatedFilePaths
           : [];
 
     const exProgress = pythonEx ? pythonExercises[pythonEx.exerciseId] : undefined;
@@ -363,6 +368,16 @@ export function WorkPortalApp() {
                                         OPEN SECURITY CENTER
                                     </button>
                                 )}
+                                {ws.availableApps.includes('network_lab') &&
+                                    selectedMissionId === 'sec_003' && (
+                                        <button
+                                            type="button"
+                                            onClick={() => openApp('network_lab')}
+                                            className="flex items-center gap-1.5 border border-teal bg-teal px-3 py-1.5 font-pixel text-[10px] text-midnight"
+                                        >
+                                            OPEN NETWORK LAB
+                                        </button>
+                                    )}
                                 <button
                                     type="button"
                                     onClick={() => openApp('knowledge_base')}
@@ -390,16 +405,15 @@ export function WorkPortalApp() {
                                     <Send className="h-3.5 w-3.5" />
                                     {isAlreadySubmitted ? 'SUBMITTED' : 'SUBMIT ASSIGNMENT'}
                                 </button>
-                            ) : (
+                            ) : securitySpec ? (
                                 <button
                                     type="button"
-                                    disabled
-                                    title="Automated Security Center grading activates in TRACE-006"
-                                    className="cursor-not-allowed border border-cream/20 bg-midnight/60 px-3 py-1.5 font-mono text-[11px] text-sand/50"
+                                    onClick={() => openApp('security_center')}
+                                    className="border border-teal bg-teal/20 px-3 py-1.5 font-mono text-[11px] text-teal hover:bg-teal hover:text-midnight"
                                 >
-                                    Submit Ticket (TRACE-006)
+                                    Investigate &amp; Submit in Security Center
                                 </button>
-                            )}
+                            ) : null}
                         </div>
                     </div>
                 ) : null}

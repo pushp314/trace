@@ -116,9 +116,9 @@ Mentorship model:
 Interacting with a computer workstation opens the embedded **TRACE OS** desktop environment (`WorkstationManager`), scoped cleanly per machine:
 - **Personal Laptop (`APT-4B-PERSONAL`)**: Messages, File Explorer (personal documents), Knowledge Base, Journal Summary, and Settings.
 - **Engineering Workstation (`ACME-ENG-B2`)**: Messages, Work Portal (`PY-001`, `PY-002`, `PY-003` submission gating), File Explorer (`/home/intern/`), simulated Terminal, **Code Studio** (Monaco Editor + isolated browser Pyodide runtime, behavioural test runner, error diagnostics, and progressive mentor guidance), **Toolbox** (Software-as-Equipment runner on synthetic datasets), Evidence, Knowledge Base, Journal Summary, and Settings.
-- **Security Workstation (`ACME-SOC-A2`)**: Messages, Work Portal (`SEC-001`), File Explorer (`/home/analyst/`), simulated Terminal, **Security Center** (synthetic authentication telemetry triage; full conclusion validation arrives in `TRACE-006`), Evidence, Knowledge Base, Journal Summary, and Settings.
+- **Security Workstation (`ACME-SOC-A2`)**: Accessible in both Security Operations and Digital Forensics Lab. Includes Messages, Work Portal (`SEC-001`, `SEC-002`, `SEC-003`), File Explorer (`/home/analyst/`), simulated Terminal, **Security Center** (multi-tab Triage, Timeline w/ annotations, `DeductionEngine` Hypothesis Board, `SEC-002` RBAC Regression & Detection Engineering Lab, Structured Incident Reports w/ Elena Ward hints), **Network Lab** (interactive firewall segmentation workbench), career-aware **Toolbox** (`Incident Timeline Builder`, `Permission Auditor`, `Architecture Reviewer`), Evidence, Knowledge Base, Journal Summary, and Settings.
 
-**Milestone Integrity Rule**: Only applications and features implemented for the active milestone are enabled; future features (automated `SEC-001` grading) remain visibly labeled for `TRACE-006`.
+**Milestone Integrity Rule**: Only applications and features implemented for the active milestone are enabled cleanly; zero real network scans or server-side execution exist.
 
 ---
 

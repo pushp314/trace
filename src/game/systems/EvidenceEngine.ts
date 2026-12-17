@@ -104,3 +104,52 @@ export function addPersonalInvestigationNote(
         ],
     };
 }
+
+export function filterEvidenceByIncident(
+    records: CollectedEvidenceRecord[],
+    catalog: Record<string, EvidenceDefinition>,
+    incidentId: string,
+): EvidenceDefinition[] {
+    return records
+        .map((rec) => catalog[rec.evidenceId])
+        .filter(
+            (def): def is EvidenceDefinition =>
+                Boolean(def) && def.associatedIncidentId === incidentId,
+        );
+}
+
+export function classifyEvidenceByOrigin(
+    records: CollectedEvidenceRecord[],
+    catalog: Record<string, EvidenceDefinition>,
+): {
+    observed: EvidenceDefinition[];
+    reported: EvidenceDefinition[];
+    inferred: EvidenceDefinition[];
+} {
+    const observed: EvidenceDefinition[] = [];
+    const reported: EvidenceDefinition[] = [];
+    const inferred: EvidenceDefinition[] = [];
+    for (const rec of records) {
+        const def = catalog[rec.evidenceId];
+        if (!def) continue;
+        const origin =
+            def.informationClass ??
+            (def.reliability === 'npc_statement'
+                ? 'reported'
+                : def.reliability === 'inference'
+                  ? 'inferred'
+                  : 'observed');
+        if (origin === 'reported') reported.push(def);
+        else if (origin === 'inferred') inferred.push(def);
+        else observed.push(def);
+    }
+    return { observed, reported, inferred };
+}
+
+export function getMissingRequiredEvidenceIds(
+    collected: CollectedEvidenceRecord[],
+    requiredIds: string[],
+): string[] {
+    const have = new Set(collected.map((r) => r.evidenceId));
+    return requiredIds.filter((id) => !have.has(id));
+}

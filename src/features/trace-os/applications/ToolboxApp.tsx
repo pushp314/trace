@@ -1,8 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import { CheckCircle2, Code2, Lock, Play, Terminal, Wrench } from 'lucide-react';
+import { CheckCircle2, Code2, Lock, Play, Shield, Terminal, Wrench } from 'lucide-react';
 import { SOFTWARE_TOOL_DEFINITIONS } from '@/content/python/exercises/pythonExercises';
+import { SECURITY_TOOL_DEFINITIONS } from '@/content/security/securityToolsCatalog';
 import {
     getSharedPythonController,
     nextPythonRequestId,
@@ -10,45 +11,107 @@ import {
 import type { PythonExecutionResult } from '@/features/python-runtime/types/runtime';
 import { useTraceOsStore } from '@/features/trace-os/stores/useTraceOsStore';
 import { useGameStore } from '@/stores/gameStore';
+import type { ItemId, MissionId } from '@/types/game';
+
+interface UnifiedToolPreview {
+    kind: 'python' | 'security';
+    toolId: string;
+    itemId: ItemId;
+    name: string;
+    description: string;
+    sourceMissionId: MissionId;
+    version: string;
+    inputSchema: string;
+    outputSchema: string;
+    entryFilePath?: string;
+}
 
 export function ToolboxApp({ initialToolId }: { initialToolId?: string }) {
+    const career = useGameStore((s) => s.career);
     const softwareTools = useGameStore((s) => s.softwareTools);
     const inventory = useGameStore((s) => s.inventory);
     const recordToolExecution = useGameStore((s) => s.recordToolExecution);
     const openApp = useTraceOsStore((s) => s.openApp);
 
-    const allDefs = Object.values(SOFTWARE_TOOL_DEFINITIONS);
-    const firstUnlocked = allDefs.find((d) => Boolean(softwareTools[d.toolId]));
+    const unifiedDefs: UnifiedToolPreview[] =
+        career === 'cybersecurity_engineer'
+            ? Object.values(SECURITY_TOOL_DEFINITIONS).map((d) => ({
+                  kind: 'security' as const,
+                  toolId: d.toolId,
+                  itemId: d.itemId,
+                  name: d.name,
+                  description: d.description,
+                  sourceMissionId: d.sourceMissionId,
+                  version: d.version,
+                  inputSchema: d.inputSchema,
+                  outputSchema: d.outputSchema,
+              }))
+            : Object.values(SOFTWARE_TOOL_DEFINITIONS).map((d) => ({
+                  kind: 'python' as const,
+                  toolId: d.toolId,
+                  itemId: d.itemId,
+                  name: d.name,
+                  description: d.description,
+                  sourceMissionId: d.sourceMissionId,
+                  version: d.version,
+                  inputSchema: d.inputSchema,
+                  outputSchema: d.outputSchema,
+                  entryFilePath: d.entryFilePath,
+              }));
+
+    const firstUnlocked = unifiedDefs.find((d) => Boolean(softwareTools[d.toolId]));
     const [selectedToolId, setSelectedToolId] = useState(
-        initialToolId && SOFTWARE_TOOL_DEFINITIONS[initialToolId]
+        initialToolId && unifiedDefs.some((d) => d.toolId === initialToolId)
             ? initialToolId
-            : (firstUnlocked?.toolId ?? allDefs[0].toolId),
+            : (firstUnlocked?.toolId ?? unifiedDefs[0].toolId),
     );
 
-    const selectedDef = SOFTWARE_TOOL_DEFINITIONS[selectedToolId] ?? allDefs[0];
+    const selectedDef = unifiedDefs.find((d) => d.toolId === selectedToolId) ?? unifiedDefs[0];
     const unlockedRecord = softwareTools[selectedDef.toolId];
     const hasInventoryItem = inventory.some((slot) => slot.itemId === selectedDef.itemId);
 
-    const [selectedPresetId, setSelectedPresetId] = useState(
-        selectedDef.datasetPresets[0]?.id ?? '',
-    );
+    const pyToolDef =
+        selectedDef.kind === 'python' ? SOFTWARE_TOOL_DEFINITIONS[selectedDef.toolId] : undefined;
+    const secToolDef =
+        selectedDef.kind === 'security' ? SECURITY_TOOL_DEFINITIONS[selectedDef.toolId] : undefined;
+
+    const presetOptions = pyToolDef?.datasetPresets ?? secToolDef?.presets ?? [];
+
+    const [selectedPresetId, setSelectedPresetId] = useState(presetOptions[0]?.id ?? '');
     const [activeTab, setActiveTab] = useState<'run' | 'source'>('run');
     const [running, setRunning] = useState(false);
     const [runResult, setRunResult] = useState<PythonExecutionResult | null>(null);
-
-    const activePreset =
-        selectedDef.datasetPresets.find((p) => p.id === selectedPresetId) ??
-        selectedDef.datasetPresets[0];
+    const [secFindings, setSecFindings] = useState<string[] | null>(null);
 
     const handleSelectTool = (toolId: string) => {
-        const def = SOFTWARE_TOOL_DEFINITIONS[toolId];
+        const nextPy = SOFTWARE_TOOL_DEFINITIONS[toolId];
+        const nextSec = SECURITY_TOOL_DEFINITIONS[toolId];
+        const nextPresets = nextPy?.datasetPresets ?? nextSec?.presets ?? [];
         setSelectedToolId(toolId);
-        setSelectedPresetId(def?.datasetPresets[0]?.id ?? '');
+        setSelectedPresetId(nextPresets[0]?.id ?? '');
         setRunResult(null);
+        setSecFindings(null);
     };
 
+    const activePyPreset =
+        pyToolDef?.datasetPresets.find((p) => p.id === selectedPresetId) ??
+        pyToolDef?.datasetPresets[0];
+
+    const activeSecPreset =
+        secToolDef?.presets.find((p) => p.id === selectedPresetId) ?? secToolDef?.presets[0];
+
     const handleRunTool = async () => {
-        if (!unlockedRecord || !activePreset || running) return;
+        if (!unlockedRecord || running) return;
+        if (selectedDef.kind === 'security' && activeSecPreset) {
+            setSecFindings(activeSecPreset.findings);
+            recordToolExecution(
+                unlockedRecord.toolId,
+                `${activeSecPreset.label}: ${activeSecPreset.summaryOutput}`,
+            );
+            return;
+        }
+
+        if (!activePyPreset) return;
         setRunning(true);
         try {
             const controller = getSharedPythonController();
@@ -57,14 +120,16 @@ export function ToolboxApp({ initialToolId }: { initialToolId?: string }) {
                 sourceCode: unlockedRecord.sourceSnapshot,
                 missionId: unlockedRecord.sourceMissionId,
                 entryFunctionName: unlockedRecord.entryFunctionName,
-                syntheticInput: activePreset.syntheticInput,
+                syntheticInput: activePyPreset.syntheticInput,
                 mode: 'tool',
                 timeoutMs: 3500,
             });
             setRunResult(result);
             if (result.status === 'completed') {
-                const preview = JSON.stringify(result.returnValue);
-                recordToolExecution(unlockedRecord.toolId, `${activePreset.label}: ${preview}`);
+                recordToolExecution(
+                    unlockedRecord.toolId,
+                    `${activePyPreset.label}: ${JSON.stringify(result.returnValue)}`,
+                );
             }
         } finally {
             setRunning(false);
@@ -83,12 +148,13 @@ export function ToolboxApp({ initialToolId }: { initialToolId?: string }) {
                     SOFTWARE EQUIPMENT
                 </div>
                 <p className="mb-3 font-mono text-[10px] text-sand/80">
-                    Your verified Python implementations become reusable tools executed inside the
-                    isolated runtime.
+                    {career === 'cybersecurity_engineer'
+                        ? 'Defensive forensic & audit utilities unlocked from Security Center assignments.'
+                        : 'Verified Python implementations executed inside the isolated browser runtime.'}
                 </p>
 
                 <div className="space-y-2">
-                    {allDefs.map((def) => {
+                    {unifiedDefs.map((def) => {
                         const record = softwareTools[def.toolId];
                         const isSelected = selectedDef.toolId === def.toolId;
                         return (
@@ -135,7 +201,9 @@ export function ToolboxApp({ initialToolId }: { initialToolId?: string }) {
                             </p>
                         </div>
                         <div className="flex flex-wrap gap-2">
-                            {unlockedRecord ? (
+                            {unlockedRecord &&
+                            selectedDef.kind === 'python' &&
+                            selectedDef.entryFilePath ? (
                                 <button
                                     type="button"
                                     data-testid="toolbox-open-code-btn"
@@ -148,6 +216,16 @@ export function ToolboxApp({ initialToolId }: { initialToolId?: string }) {
                                 >
                                     <Code2 className="h-3.5 w-3.5" />
                                     Inspect in Code Studio
+                                </button>
+                            ) : null}
+                            {unlockedRecord && selectedDef.kind === 'security' ? (
+                                <button
+                                    type="button"
+                                    onClick={() => openApp('security_center')}
+                                    className="flex items-center gap-1.5 border border-cream/30 bg-slate px-2.5 py-1.5 font-mono text-[11px] text-cream hover:border-amber hover:text-amber"
+                                >
+                                    <Shield className="h-3.5 w-3.5" />
+                                    Open Security Center
                                 </button>
                             ) : null}
                         </div>
@@ -183,13 +261,11 @@ export function ToolboxApp({ initialToolId }: { initialToolId?: string }) {
                             <span className="font-mono text-amber">
                                 {selectedDef.sourceMissionId.toUpperCase()}
                             </span>{' '}
-                            inside Work Portal after passing its Code Studio behavioural tests to
-                            unlock {selectedDef.name}.
+                            to unlock {selectedDef.name}.
                         </p>
                     </div>
                 ) : (
                     <div className="mt-3 flex min-h-0 flex-1 flex-col space-y-3">
-                        {/* Sub-tabs */}
                         <div className="flex items-center justify-between border-b border-cream/15 pb-2">
                             <div className="flex gap-2">
                                 <button
@@ -214,7 +290,7 @@ export function ToolboxApp({ initialToolId }: { initialToolId?: string }) {
                                             : 'border-cream/20 bg-slate/40 text-sand'
                                     }`}
                                 >
-                                    Validated Source Snapshot
+                                    Validated Snapshot / Spec
                                 </button>
                             </div>
                             <span className="font-mono text-[10px] text-grass">
@@ -246,36 +322,33 @@ export function ToolboxApp({ initialToolId }: { initialToolId?: string }) {
                                     </div>
                                     <select
                                         id="toolbox-dataset-select"
-                                        value={activePreset?.id ?? ''}
+                                        value={activePyPreset?.id ?? activeSecPreset?.id ?? ''}
                                         onChange={(e) => setSelectedPresetId(e.target.value)}
                                         className="w-full border border-cream/20 bg-midnight px-2.5 py-1.5 font-mono text-xs text-cream"
                                     >
-                                        {selectedDef.datasetPresets.map((preset) => (
+                                        {presetOptions.map((preset) => (
                                             <option key={preset.id} value={preset.id}>
                                                 {preset.label}
                                             </option>
                                         ))}
                                     </select>
-                                    {activePreset && (
-                                        <p className="mt-1.5 font-mono text-[11px] text-sand">
-                                            {activePreset.description}
-                                        </p>
-                                    )}
+                                    <p className="mt-1.5 font-mono text-[11px] text-sand">
+                                        {activePyPreset?.description ??
+                                            activeSecPreset?.description}
+                                    </p>
                                 </div>
 
-                                {/* Dataset Input Preview */}
-                                {activePreset && (
+                                {activePyPreset && (
                                     <div className="border border-cream/15 bg-midnight p-3">
                                         <div className="mb-1 font-mono text-[10px] text-sand/70">
                                             INPUT ARGUMENTS (SYNTHETIC)
                                         </div>
                                         <pre className="max-h-28 overflow-auto font-mono text-[11px] text-sand">
-                                            {JSON.stringify(activePreset.syntheticInput, null, 2)}
+                                            {JSON.stringify(activePyPreset.syntheticInput, null, 2)}
                                         </pre>
                                     </div>
                                 )}
 
-                                {/* Execution Result */}
                                 <div
                                     data-testid="toolbox-result-panel"
                                     className="border border-cream/15 bg-midnight p-3"
@@ -293,7 +366,13 @@ export function ToolboxApp({ initialToolId }: { initialToolId?: string }) {
                                         )}
                                     </div>
 
-                                    {runResult ? (
+                                    {selectedDef.kind === 'security' && secFindings ? (
+                                        <ul className="list-disc space-y-1 pl-4 font-mono text-xs text-grass">
+                                            {secFindings.map((line) => (
+                                                <li key={line}>{line}</li>
+                                            ))}
+                                        </ul>
+                                    ) : runResult ? (
                                         <div className="space-y-2 font-mono text-xs">
                                             {runResult.exception ? (
                                                 <div className="border border-red-400/40 bg-red-950/30 p-2 text-red-200">
@@ -315,7 +394,7 @@ export function ToolboxApp({ initialToolId }: { initialToolId?: string }) {
                                         <p className="font-mono text-[11px] text-sand/70">
                                             {unlockedRecord.lastRunSummary
                                                 ? `Last run: ${unlockedRecord.lastRunSummary}`
-                                                : 'Select a synthetic dataset and click RUN TOOL to execute your validated Python implementation.'}
+                                                : 'Select a synthetic dataset and click RUN TOOL to execute cleanly.'}
                                         </p>
                                     )}
                                 </div>

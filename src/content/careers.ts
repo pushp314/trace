@@ -230,8 +230,32 @@ export const MISSIONS: Record<MissionId, MissionDefinition> = {
         summary:
             'Suspicious fictional authentication records require investigation and evidence-based analysis.',
         context:
-            'An employee flagged an off-hours authentication event from last night. Compare session timestamps, terminal origins, and access grants before drawing conclusions.',
+            'An employee flagged an off-hours authentication event from last night. Compare session timestamps, terminal origins, post-login activity, and access grants before drawing conclusions.',
         assignedBy: 'Elena Ward & Daniel Brooks',
         workstationLocation: 'Security Department — SOC Pod A2',
+    },
+    sec_002: {
+        id: 'sec_002',
+        code: 'SEC-002',
+        title: "Someone Else's Records",
+        career: 'cybersecurity_engineer',
+        summary:
+            'A customer reported viewing invoices belonging to another tenant. Audit RBAC and ownership enforcement rules.',
+        context:
+            'Engineering says login works fine, yet access-decision telemetry shows missing resource-ownership enforcement on customer invoice endpoints.',
+        assignedBy: 'Elena Ward',
+        workstationLocation: 'Security Department — SOC Pod A2',
+    },
+    sec_003: {
+        id: 'sec_003',
+        code: 'SEC-003',
+        title: 'The Forgotten Server',
+        career: 'cybersecurity_engineer',
+        summary:
+            'An archival host (`ARCHIVE-MIRR-02`) still appears reachable across internal subnets despite official decommissioning records.',
+        context:
+            'Inspect simulated network topology, segment legacy infrastructure, and tune detection alerts without false-positive fatigue.',
+        assignedBy: 'Elena Ward & Daniel Brooks',
+        workstationLocation: 'Security Department — Forensics & Network Lab',
     },
 };

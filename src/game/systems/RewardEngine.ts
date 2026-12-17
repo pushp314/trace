@@ -148,6 +148,7 @@ export function grantRewardBundle(
     }
 
     // Quests & Missions
+    const MISSION_IDS = new Set<string>(['py_001', 'py_002', 'sec_001', 'sec_002', 'sec_003']);
     const nextQuestStates = { ...state.questStates };
     const nextUnlockedMissions = [...state.unlockedMissions];
     if (bundle.unlockQuestIds) {
@@ -155,8 +156,8 @@ export function grantRewardBundle(
             if (!nextQuestStates[qId] || nextQuestStates[qId] === 'locked') {
                 nextQuestStates[qId] = 'available';
             }
-            if ((qId === 'py_001' || qId === 'sec_001') && !nextUnlockedMissions.includes(qId)) {
-                nextUnlockedMissions.push(qId);
+            if (MISSION_IDS.has(qId) && !nextUnlockedMissions.includes(qId as MissionId)) {
+                nextUnlockedMissions.push(qId as MissionId);
             }
         }
     }

@@ -377,7 +377,7 @@ describe('Python Exercise Catalog, Completion Gates, Tools & Save v5 Migration',
             },
         };
         const migratedUntouched = migrateSaveData(v4Untouched);
-        expect(migratedUntouched?.version).toBe(5);
+        expect(migratedUntouched?.version).toBe(6);
         expect(migratedUntouched?.employeeId).toBe('ACM-0172');
         expect(migratedUntouched?.virtualFileEdits['/home/intern/engineering/report.py']).toBe(
             PY_001_STARTER_CODE,
@@ -393,7 +393,7 @@ describe('Python Exercise Catalog, Completion Gates, Tools & Save v5 Migration',
             },
         };
         const migratedCustom = migrateSaveData(v4Custom);
-        expect(migratedCustom?.version).toBe(5);
+        expect(migratedCustom?.version).toBe(6);
         expect(migratedCustom?.virtualFileEdits['/home/intern/engineering/report.py']).toBe(
             customCode,
         );

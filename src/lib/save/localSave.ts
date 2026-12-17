@@ -29,7 +29,8 @@ import type {
     StoryFlags,
 } from '@/types/game';
 
-export const SAVE_STORAGE_KEY = 'trace_save_v5';
+export const SAVE_STORAGE_KEY = 'trace_save_v6';
+export const V5_SAVE_STORAGE_KEY = 'trace_save_v5';
 export const V4_SAVE_STORAGE_KEY = 'trace_save_v4';
 export const V3_SAVE_STORAGE_KEY = 'trace_save_v3';
 export const V2_SAVE_STORAGE_KEY = 'trace_save_v2';
@@ -67,8 +68,16 @@ const VALID_MAPS: ReadonlySet<MapId> = new Set([
     'acme_reception',
     'engineering_dept',
     'security_dept',
+    'forensics_lab',
 ]);
-const VALID_MISSIONS: ReadonlySet<MissionId> = new Set(['py_001', 'py_002', 'py_003', 'sec_001']);
+const VALID_MISSIONS: ReadonlySet<MissionId> = new Set([
+    'py_001',
+    'py_002',
+    'py_003',
+    'sec_001',
+    'sec_002',
+    'sec_003',
+]);
 const VALID_ITEMS: ReadonlySet<ItemId> = new Set(Object.keys(ITEMS) as ItemId[]);
 
 export function createInitialStoryFlags(): StoryFlags {
@@ -119,7 +128,7 @@ export function createInitialSave(playerName: string, career: CareerId): SaveGam
     }));
 
     return {
-        version: 5,
+        version: 6,
         characterId: makeCharacterId(cleanName),
         employeeId: DEFAULT_EMPLOYEE_ID,
         playerName: cleanName,
@@ -146,6 +155,8 @@ export function createInitialSave(playerName: string, career: CareerId): SaveGam
             py_002: 'locked',
             py_003: 'locked',
             sec_001: 'locked',
+            sec_002: 'locked',
+            sec_003: 'locked',
         },
         trackedQuestId: 'quest_a_new_beginning',
         completedObjectives: [],
@@ -173,6 +184,10 @@ export function createInitialSave(playerName: string, career: CareerId): SaveGam
         pythonExercises: {},
         softwareTools: {},
         submittedMissions: [],
+        securityIncidents: {},
+        rbacPolicyOverrides: {},
+        firewallRuleOverrides: {},
+        detectionProgress: {},
         updatedAt: nowIso,
     };
 }
@@ -180,7 +195,7 @@ export function createInitialSave(playerName: string, career: CareerId): SaveGam
 export function isValidSaveData(value: unknown): value is SaveGameData {
     if (!value || typeof value !== 'object') return false;
     const candidate = value as Record<string, unknown>;
-    if (candidate.version !== 5) return false;
+    if (candidate.version !== 6) return false;
     if (typeof candidate.employeeId !== 'string' || candidate.employeeId.trim().length === 0) {
         return false;
     }
@@ -247,7 +262,15 @@ export function isValidSaveData(value: unknown): value is SaveGameData {
         typeof candidate.pythonExercises !== 'object' ||
         !candidate.softwareTools ||
         typeof candidate.softwareTools !== 'object' ||
-        !Array.isArray(candidate.submittedMissions)
+        !Array.isArray(candidate.submittedMissions) ||
+        !candidate.securityIncidents ||
+        typeof candidate.securityIncidents !== 'object' ||
+        !candidate.rbacPolicyOverrides ||
+        typeof candidate.rbacPolicyOverrides !== 'object' ||
+        !candidate.firewallRuleOverrides ||
+        typeof candidate.firewallRuleOverrides !== 'object' ||
+        !candidate.detectionProgress ||
+        typeof candidate.detectionProgress !== 'object'
     ) {
         return false;
     }
@@ -465,11 +488,8 @@ function upgradeV4ToV5(v4: Record<string, unknown>): SaveGameData {
         ? (v4.submittedMissions.filter((m) => VALID_MISSIONS.has(m as MissionId)) as MissionId[])
         : (completedMissions.filter((m) => VALID_MISSIONS.has(m as MissionId)) as MissionId[]);
 
-    return {
-        ...(v4 as unknown as Omit<
-            SaveGameData,
-            'version' | 'employeeId' | 'pythonExercises' | 'softwareTools' | 'submittedMissions'
-        >),
+    const v5 = {
+        ...(v4 as Record<string, unknown>),
         version: 5,
         employeeId:
             typeof v4.employeeId === 'string' && v4.employeeId.trim().length > 0
@@ -478,21 +498,57 @@ function upgradeV4ToV5(v4: Record<string, unknown>): SaveGameData {
         questStates: rawQuestStates,
         virtualFileEdits: rawEdits,
         pythonExercises:
-            v4.pythonExercises && typeof v4.pythonExercises === 'object'
-                ? (v4.pythonExercises as SaveGameData['pythonExercises'])
-                : {},
+            v4.pythonExercises && typeof v4.pythonExercises === 'object' ? v4.pythonExercises : {},
         softwareTools:
-            v4.softwareTools && typeof v4.softwareTools === 'object'
-                ? (v4.softwareTools as SaveGameData['softwareTools'])
-                : {},
+            v4.softwareTools && typeof v4.softwareTools === 'object' ? v4.softwareTools : {},
         submittedMissions,
         updatedAt: typeof v4.updatedAt === 'string' ? v4.updatedAt : new Date().toISOString(),
+    };
+    return upgradeV5ToV6(v5);
+}
+
+function upgradeV5ToV6(v5: Record<string, unknown>): SaveGameData {
+    const rawQuestStates =
+        v5.questStates && typeof v5.questStates === 'object'
+            ? { ...(v5.questStates as Record<string, QuestState>) }
+            : {};
+    if (!rawQuestStates.sec_002) rawQuestStates.sec_002 = 'locked';
+    if (!rawQuestStates.sec_003) rawQuestStates.sec_003 = 'locked';
+
+    return {
+        ...(v5 as unknown as Omit<
+            SaveGameData,
+            | 'version'
+            | 'securityIncidents'
+            | 'rbacPolicyOverrides'
+            | 'firewallRuleOverrides'
+            | 'detectionProgress'
+        >),
+        version: 6,
+        questStates: rawQuestStates,
+        securityIncidents:
+            v5.securityIncidents && typeof v5.securityIncidents === 'object'
+                ? (v5.securityIncidents as SaveGameData['securityIncidents'])
+                : {},
+        rbacPolicyOverrides:
+            v5.rbacPolicyOverrides && typeof v5.rbacPolicyOverrides === 'object'
+                ? (v5.rbacPolicyOverrides as SaveGameData['rbacPolicyOverrides'])
+                : {},
+        firewallRuleOverrides:
+            v5.firewallRuleOverrides && typeof v5.firewallRuleOverrides === 'object'
+                ? (v5.firewallRuleOverrides as SaveGameData['firewallRuleOverrides'])
+                : {},
+        detectionProgress:
+            v5.detectionProgress && typeof v5.detectionProgress === 'object'
+                ? (v5.detectionProgress as SaveGameData['detectionProgress'])
+                : {},
+        updatedAt: typeof v5.updatedAt === 'string' ? v5.updatedAt : new Date().toISOString(),
     };
 }
 
 /**
- * Migrates valid TRACE-001 (v1), TRACE-002 (v2), TRACE-003 (v3), and TRACE-004 (v4) saves
- * into TRACE-005 (v5) without losing player identity, position, items, observations,
+ * Migrates valid TRACE-001 (v1), TRACE-002 (v2), TRACE-003 (v3), TRACE-004 (v4), and TRACE-005 (v5) saves
+ * into TRACE-006 (v6) without losing player identity, position, items, observations,
  * progression, or quest progress.
  */
 export function migrateSaveData(raw: unknown): SaveGameData | null {
@@ -504,6 +560,11 @@ export function migrateSaveData(raw: unknown): SaveGameData | null {
         return null;
     }
     if (!VALID_CAREERS.has(candidate.career as CareerId)) return null;
+
+    if (candidate.version === 5) {
+        const migrated = upgradeV5ToV6(candidate);
+        return isValidSaveData(migrated) ? migrated : null;
+    }
 
     if (candidate.version === 4) {
         const migrated = upgradeV4ToV5(candidate);
@@ -685,6 +746,7 @@ export function loadLocalSave(storage?: Pick<Storage, 'getItem'>): SaveGameData 
 
     for (const key of [
         SAVE_STORAGE_KEY,
+        V5_SAVE_STORAGE_KEY,
         V4_SAVE_STORAGE_KEY,
         V3_SAVE_STORAGE_KEY,
         V2_SAVE_STORAGE_KEY,
@@ -713,12 +775,12 @@ export function writeLocalSave(save: SaveGameData, storage?: Pick<Storage, 'setI
         const updatedAt = new Date().toISOString();
         const payload: SaveGameData = {
             ...save,
-            version: 5,
+            version: 6,
             updatedAt,
         };
         targetStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(payload));
         gameEvents.emit('SAVE_UPDATED', {
-            version: 5,
+            version: 6,
             mapId: payload.currentMap,
             updatedAt,
         });
@@ -734,6 +796,7 @@ export function clearLocalSave(storage?: Pick<Storage, 'removeItem'>): void {
     if (!targetStorage) return;
     try {
         targetStorage.removeItem(SAVE_STORAGE_KEY);
+        targetStorage.removeItem(V5_SAVE_STORAGE_KEY);
         targetStorage.removeItem(V4_SAVE_STORAGE_KEY);
         targetStorage.removeItem(V3_SAVE_STORAGE_KEY);
         targetStorage.removeItem(V2_SAVE_STORAGE_KEY);

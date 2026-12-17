@@ -10,6 +10,7 @@ export type TraceOsAppId =
     | 'code_studio'
     | 'toolbox'
     | 'security_center'
+    | 'network_lab'
     | 'evidence'
     | 'knowledge_base'
     | 'journal'
@@ -64,7 +65,8 @@ export interface TraceOsAppDefinition {
         | 'book'
         | 'compass'
         | 'sliders'
-        | 'wrench';
+        | 'wrench'
+        | 'network';
     workstations: WorkstationId[];
     careerRestriction?: CareerId;
     storyPrerequisiteFlags?: string[];
@@ -142,11 +144,26 @@ export interface SecurityAuthEvent {
     incidentId: string;
     timestamp: string;
     user: string;
-    eventType: 'failed_login' | 'successful_login' | 'session_terminated' | 'recognized_device';
+    category?:
+        'auth' | 'access_control' | 'application' | 'device' | 'network' | 'policy' | 'historical';
+    eventType:
+        | 'failed_login'
+        | 'successful_login'
+        | 'session_terminated'
+        | 'recognized_device'
+        | 'access_allowed'
+        | 'access_denied'
+        | 'policy_override'
+        | 'config_anomaly';
     sourceIp: string;
     device: string;
+    service?: string;
     severity: 'info' | 'low' | 'medium' | 'high';
     summary: string;
+    details?: string;
+    sourceFile?: string;
+    important?: boolean;
+    confidence?: 'observed' | 'reported' | 'corroborated';
     evidenceId?: string;
 }
 
@@ -155,7 +172,12 @@ export interface SecurityIncidentDefinition {
     code: string;
     title: string;
     severity: 'medium' | 'low' | 'high';
-    status: 'under_triage' | 'pending_trace_006';
+    status:
+        | 'under_triage'
+        | 'assigned'
+        | 'investigation_in_progress'
+        | 'resolved'
+        | 'pending_trace_006';
     assignedAnalyst: string;
     summary: string;
     triageGuidance: string;

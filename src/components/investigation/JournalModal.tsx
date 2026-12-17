@@ -61,6 +61,7 @@ const MAP_NODE_POSITIONS: Record<MapId, { x: number; y: number; short: string }>
     nova_city: { x: 225, y: 120, short: 'Nova City D01' },
     acme_reception: { x: 375, y: 120, short: 'Acme Reception' },
     security_dept: { x: 525, y: 55, short: 'Security Dept.' },
+    forensics_lab: { x: 645, y: 55, short: 'Forensics Lab' },
     engineering_dept: { x: 525, y: 185, short: 'Engineering Dept.' },
 };
 
@@ -68,6 +69,7 @@ const MAP_EDGES: Array<[MapId, MapId]> = [
     ['apartment', 'nova_city'],
     ['nova_city', 'acme_reception'],
     ['acme_reception', 'security_dept'],
+    ['security_dept', 'forensics_lab'],
     ['acme_reception', 'engineering_dept'],
 ];
 

@@ -469,6 +469,7 @@ Submitted: 2032-09-14 07:50 AM
         owner: 'asset-inventory',
         workstations: ['ws_security_a2'],
         questId: 'sec_001',
+        evidenceId: 'ev_sec001_device',
         description: 'Fictional hardware registry entry matching device ID DEV-8841.',
         content: JSON.stringify(
             {
@@ -496,5 +497,144 @@ Submitted: 2032-09-14 07:50 AM
         questId: 'sec_001',
         description: 'Editable analyst scratchpad for SEC-001 evidence correlation.',
         content: INITIAL_SEC_001_NOTES,
+    },
+    {
+        id: 'file_sec001_post_login',
+        name: 'post-login-activity.log',
+        path: '/home/analyst/cases/SEC-001/post-login-activity.log',
+        parentPath: '/home/analyst/cases/SEC-001',
+        kind: 'file',
+        extension: 'log',
+        readOnly: true,
+        owner: 'app-audit',
+        workstations: ['ws_security_a2'],
+        questId: 'sec_001',
+        evidenceId: 'ev_sec001_post_login',
+        description: 'Post-login application audit log for T. Bennett midnight session.',
+        content: `[2032-09-14T00:12:35Z] READ   /finance/ledgers/checksum?batch=BATCH-442 status=200 bytes=512 actor=backup-agent
+[2032-09-14T00:14:40Z] SYSTEM monitor.tag feed=MIRROR-WATCH created_at=2029-04-17 status=PASSIVE
+[2032-09-14T00:18:45Z] LOGOUT session=sess_99182 reason=idle_timeout exports=0 privilege_changes=0
+`,
+    },
+    {
+        id: 'file_sec001_auth_policy',
+        name: 'auth-policy.md',
+        path: '/home/analyst/cases/SEC-001/auth-policy.md',
+        parentPath: '/home/analyst/cases/SEC-001',
+        kind: 'file',
+        extension: 'md',
+        readOnly: true,
+        owner: 'elena.ward',
+        workstations: ['ws_security_a2'],
+        questId: 'sec_001',
+        description: 'Acme Labs Corporate Authentication & Triage Policy.',
+        content: `# Acme Labs Authentication Policy (SEC-POL-04)
+
+- Corporate sessions require valid MFA verification and registered hardware certificate.
+- Single failed token refreshes followed by verified MFA on an internal VPN do NOT prove account compromise.
+- Analysts must collect corroborating endpoint/post-login logs before declaring compromise.
+`,
+    },
+    {
+        id: 'dir_analyst_sec002',
+        name: 'SEC-002',
+        path: '/home/analyst/cases/SEC-002',
+        parentPath: '/home/analyst/cases',
+        kind: 'dir',
+        readOnly: true,
+        owner: 'elena.ward',
+        workstations: ['ws_security_a2'],
+        requiredFlags: ['completedSec001'],
+    },
+    {
+        id: 'file_sec002_access_log',
+        name: 'access-decisions.log',
+        path: '/home/analyst/cases/SEC-002/access-decisions.log',
+        parentPath: '/home/analyst/cases/SEC-002',
+        kind: 'file',
+        extension: 'log',
+        readOnly: true,
+        owner: 'api-gateway-sim',
+        workstations: ['ws_security_a2'],
+        questId: 'sec_002',
+        evidenceId: 'ev_sec002_access_log',
+        requiredFlags: ['completedSec001'],
+        description: 'Synthetic RBAC decision telemetry for SEC-002.',
+        content: `[2032-09-14T09:41:12Z] AUTHZ decision=ALLOW actor=C-1042 role=customer path=/api/v1/customers/C-1042/invoices owner=C-1042 check_ownership=false
+[2032-09-14T09:42:03Z] AUTHZ decision=ALLOW actor=C-1042 role=customer path=/api/v1/customers/C-1089/invoices owner=C-1089 check_ownership=false note="Privacy complaint C-1089"
+[2032-09-14T09:43:18Z] AUTHZ decision=DENY  actor=anon   role=anonymous path=/api/v1/customers/C-1089/invoices reason=unauthenticated
+`,
+    },
+    {
+        id: 'file_sec002_rbac_policy',
+        name: 'rbac-policy.json',
+        path: '/home/analyst/cases/SEC-002/rbac-policy.json',
+        parentPath: '/home/analyst/cases/SEC-002',
+        kind: 'file',
+        extension: 'json',
+        readOnly: true,
+        owner: 'platform-auth',
+        workstations: ['ws_security_a2'],
+        questId: 'sec_002',
+        evidenceId: 'ev_sec002_rbac_policy',
+        requiredFlags: ['completedSec001'],
+        description: 'Fictional endpoint authorization policy rules under audit in SEC-002.',
+        content: JSON.stringify(
+            {
+                policyId: 'ACME-RBAC-INVOICES',
+                legacyNote: 'Ref MIRR-ACL-BYPASS (2029): temporary ownership bypass left enabled',
+                rules: [
+                    {
+                        ruleId: 'rule_customer_invoices',
+                        resourceType: 'customer_invoice',
+                        action: 'read',
+                        allowedRoles: ['customer', 'support_auditor'],
+                        enforceOwnership: false,
+                    },
+                ],
+            },
+            null,
+            2,
+        ),
+    },
+    {
+        id: 'dir_analyst_sec003',
+        name: 'SEC-003',
+        path: '/home/analyst/cases/SEC-003',
+        parentPath: '/home/analyst/cases',
+        kind: 'dir',
+        readOnly: true,
+        owner: 'elena.ward',
+        workstations: ['ws_security_a2'],
+        requiredFlags: ['completedSec002'],
+    },
+    {
+        id: 'file_sec003_topology',
+        name: 'legacy-topology.json',
+        path: '/home/analyst/cases/SEC-003/legacy-topology.json',
+        parentPath: '/home/analyst/cases/SEC-003',
+        kind: 'file',
+        extension: 'json',
+        readOnly: true,
+        owner: 'net-ops-sim',
+        workstations: ['ws_security_a2'],
+        questId: 'sec_003',
+        evidenceId: 'ev_sec003_topology',
+        requiredFlags: ['completedSec002'],
+        description: 'Synthetic network inventory referencing ARCHIVE-MIRR-02.',
+        content: JSON.stringify(
+            {
+                host: 'ARCHIVE-MIRR-02',
+                ip: '10.42.99.77',
+                segment: 'Legacy Building-B DMZ',
+                status: 'Officially Decommissioned (2029-11-02) — Yet Reachable',
+                firewallRules: [
+                    { from: 'ARCHIVE-MIRR-02', to: 'App Server API', action: 'ALLOW' },
+                    { from: 'ARCHIVE-MIRR-02', to: 'Primary Database', action: 'ALLOW' },
+                ],
+            },
+            null,
+            2,
+        ),
     },
 ];

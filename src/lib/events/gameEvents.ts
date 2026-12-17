@@ -26,6 +26,9 @@ export interface GameEventPayloads {
     PYTHON_TESTS_PASSED: { exerciseId: string; missionId: MissionId; codeHash: string };
     EXERCISE_SUBMITTED: { missionId: MissionId; toolId: string };
     TOOL_UNLOCKED: { toolId: string; itemId: ItemId };
+    SECURITY_DEDUCTION_VALIDATED: { incidentId: string; missionId: MissionId; valid: boolean };
+    SECURITY_REMEDIATION_VERIFIED: { incidentId: string; missionId: MissionId };
+    INCIDENT_SUBMITTED: { incidentId: string; missionId: MissionId; toolId: string };
 }
 
 export type GameEventType = keyof GameEventPayloads;

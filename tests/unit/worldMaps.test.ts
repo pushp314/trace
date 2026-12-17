@@ -62,6 +62,7 @@ describe('World Maps & WorldManager integrity', () => {
             acme_reception: [30, 22],
             engineering_dept: [36, 24],
             security_dept: [36, 24],
+            forensics_lab: [24, 18],
         });
 
         for (const map of WORLD_MAP_LIST) {

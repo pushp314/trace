@@ -44,7 +44,7 @@ describe('localSave v2 migration & 12-objective quest progression', () => {
         expect(writeLocalSave(save)).toBe(true);
 
         const loaded = loadLocalSave();
-        expect(loaded?.version).toBe(5);
+        expect(loaded?.version).toBe(6);
         expect(loaded?.playerName).toBe('Jordan');
         expect(loaded?.currentMap).toBe('apartment');
 
@@ -79,7 +79,7 @@ describe('localSave v2 migration & 12-objective quest progression', () => {
         window.localStorage.setItem(LEGACY_SAVE_STORAGE_KEY, JSON.stringify(legacySave));
         const migrated = loadLocalSave();
         expect(migrated).not.toBeNull();
-        expect(migrated?.version).toBe(5);
+        expect(migrated?.version).toBe(6);
         expect(migrated?.currentMap).toBe('apartment');
         expect(migrated?.completedObjectives).toEqual([
             'collect_employee_id',
@@ -92,7 +92,7 @@ describe('localSave v2 migration & 12-objective quest progression', () => {
 
         window.localStorage.setItem(SAVE_STORAGE_KEY, 'not-json');
         // Recovers from legacy key if primary save is corrupted, then returns null when all corrupted
-        expect(loadLocalSave()?.version).toBe(5);
+        expect(loadLocalSave()?.version).toBe(6);
         window.localStorage.removeItem(LEGACY_SAVE_STORAGE_KEY);
         expect(loadLocalSave()).toBeNull();
     });

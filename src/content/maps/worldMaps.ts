@@ -1,6 +1,7 @@
 import { ACME_RECEPTION_MAP_DEF } from '@/content/maps/acmeReceptionMap';
 import { APARTMENT_MAP_DEF } from '@/content/maps/apartmentMap';
 import { ENGINEERING_DEPT_MAP_DEF } from '@/content/maps/engineeringDeptMap';
+import { FORENSICS_LAB_MAP_DEF } from '@/content/maps/forensicsLabMap';
 import { NOVA_CITY_MAP_DEF } from '@/content/maps/novaCityMap';
 import { SECURITY_DEPT_MAP_DEF } from '@/content/maps/securityDeptMap';
 import { WorldManager } from '@/game/systems/WorldManager';
@@ -12,6 +13,7 @@ export const WORLD_MAPS: Record<MapId, WorldMapDefinition> = {
     acme_reception: ACME_RECEPTION_MAP_DEF,
     engineering_dept: ENGINEERING_DEPT_MAP_DEF,
     security_dept: SECURITY_DEPT_MAP_DEF,
+    forensics_lab: FORENSICS_LAB_MAP_DEF,
 };
 
 export const WORLD_MAP_LIST: WorldMapDefinition[] = [
@@ -20,6 +22,7 @@ export const WORLD_MAP_LIST: WorldMapDefinition[] = [
     ACME_RECEPTION_MAP_DEF,
     ENGINEERING_DEPT_MAP_DEF,
     SECURITY_DEPT_MAP_DEF,
+    FORENSICS_LAB_MAP_DEF,
 ];
 
 export const worldManager = new WorldManager(WORLD_MAPS);

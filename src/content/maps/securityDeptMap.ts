@@ -97,6 +97,20 @@ function createSecurityDeptTiledMap() {
         put(g.collision, sx, 3, 1);
     }
 
+    // Doorway to Digital Forensics Lab (North West x=10..11, y=0..1)
+    put(g.ground, 10, 0, W_SOC_FLOOR);
+    put(g.ground, 11, 0, W_SOC_FLOOR);
+    put(g.ground, 10, 1, W_SOC_FLOOR);
+    put(g.ground, 11, 1, W_SOC_FLOOR);
+    put(g.structures, 10, 0, W_DOOR_TOP);
+    put(g.structures, 11, 0, W_DOOR_TOP);
+    put(g.structures, 10, 1, W_DOOR_BOT);
+    put(g.structures, 11, 1, W_DOOR_BOT);
+    put(g.collision, 10, 0, 0);
+    put(g.collision, 11, 0, 0);
+    put(g.collision, 10, 1, 0);
+    put(g.collision, 11, 1, 0);
+
     // 4. Security Monitoring Wall Displays (North Center x=13..20, y=1)
     for (const mx of [13, 15, 17, 19]) {
         put(g.decorations, mx, 1, W_SOC_DISPLAY);
@@ -170,6 +184,7 @@ export const SECURITY_DEPT_MAP_DEF: WorldMapDefinition = {
     tiledMap: createSecurityDeptTiledMap(),
     spawns: {
         from_reception: { x: 33 * 16 + 8, y: 11 * 16, facing: 'left' },
+        from_forensics: { x: 10 * 16 + 16, y: 2 * 16 + 12, facing: 'down' },
     },
     npcs: [
         {
@@ -224,6 +239,17 @@ export const SECURITY_DEPT_MAP_DEF: WorldMapDefinition = {
             heightTiles: 2,
             triggerMode: 'step',
             targetMapId: 'acme_reception',
+            targetSpawnId: 'from_security',
+        },
+        {
+            id: 'sec_to_forensics',
+            label: 'Enter Digital Forensics Lab',
+            tileX: 10,
+            tileY: 1,
+            widthTiles: 2,
+            heightTiles: 1,
+            triggerMode: 'step',
+            targetMapId: 'forensics_lab',
             targetSpawnId: 'from_security',
         },
     ],

@@ -57,13 +57,15 @@ export const WORKSTATIONS: Record<WorkstationId, WorkstationDefinition> = {
             'file_explorer',
             'terminal',
             'security_center',
+            'network_lab',
+            'toolbox',
             'evidence',
             'knowledge_base',
             'journal',
             'settings',
         ],
         defaultOpenApps: ['work_portal'],
-        welcomeBanner: 'Acme Labs Security Operations • Deterministic Log Simulation',
+        welcomeBanner: 'Acme Labs Security Operations • Deterministic Investigation Lab',
     },
 };
 
@@ -85,7 +87,11 @@ export class WorkstationManager {
         if (targetId === 'workstation_python' || mapId === 'engineering_dept') {
             return WORKSTATIONS.ws_engineering_b2;
         }
-        if (targetId === 'workstation_security' || mapId === 'security_dept') {
+        if (
+            targetId === 'workstation_security' ||
+            mapId === 'security_dept' ||
+            mapId === 'forensics_lab'
+        ) {
             return WORKSTATIONS.ws_security_a2;
         }
         return null;

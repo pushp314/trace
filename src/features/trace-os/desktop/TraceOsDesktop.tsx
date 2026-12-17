@@ -12,6 +12,7 @@ import {
     Grid,
     LogOut,
     Mail,
+    Network,
     ShieldAlert,
     Sliders,
     Terminal,
@@ -23,6 +24,7 @@ import { FileExplorerApp } from '@/features/trace-os/applications/FileExplorerAp
 import { JournalApp } from '@/features/trace-os/applications/JournalApp';
 import { KnowledgeBaseApp } from '@/features/trace-os/applications/KnowledgeBaseApp';
 import { MessagesApp } from '@/features/trace-os/applications/MessagesApp';
+import { NetworkLabApp } from '@/features/trace-os/applications/NetworkLabApp';
 import { SecurityCenterApp } from '@/features/trace-os/applications/SecurityCenterApp';
 import { SettingsApp } from '@/features/trace-os/applications/SettingsApp';
 import { TerminalApp } from '@/features/trace-os/applications/TerminalApp';
@@ -69,6 +71,8 @@ function AppIconGlyph({
             return <Sliders className={className} />;
         case 'wrench':
             return <Wrench className={className} />;
+        case 'network':
+            return <Network className={className} />;
     }
 }
 
@@ -88,6 +92,8 @@ function renderAppContent(win: WindowInstanceState) {
             return <ToolboxApp initialToolId={win.launchPayload?.toolId} />;
         case 'security_center':
             return <SecurityCenterApp />;
+        case 'network_lab':
+            return <NetworkLabApp />;
         case 'evidence':
             return <EvidenceApp />;
         case 'knowledge_base':

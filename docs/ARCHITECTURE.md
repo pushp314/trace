@@ -1,40 +1,42 @@
 # TRACE — Technical Architecture
 
-## 1. Current Implementation Status (`TRACE-004`)
+## 1. Current Implementation Status (`TRACE-006`)
 
-TRACE runs on **Next.js 15 App Router** (`next@15.3.1`, `react@19.0.0`, `phaser@4.0.0`, `typescript@^5` strict mode, Tailwind CSS v4, Zustand v5, `@monaco-editor/react` + `monaco-editor`):
+TRACE runs on **Next.js 15 App Router** (`next@15.3.1`, `react@19.0.0`, `phaser@4.0.0`, `typescript@^5` strict mode, Tailwind CSS v4, Zustand v5, `@monaco-editor/react` + `monaco-editor`, `pyodide`):
 
 - **App Router Pages & Build Isolation**:
   - [src/app/page.tsx](../src/app/page.tsx), [src/app/credits/page.tsx](../src/app/credits/page.tsx), [src/app/layout.tsx](../src/app/layout.tsx), [src/app/globals.css](../src/app/globals.css).
   - [next.config.mjs](../next.config.mjs) uses `distDir: process.env.NEXT_DIST_DIR || '.next'`; `npm run dev` targets `.next-dev/` so development servers never collide with `npm run build` / Playwright `.next/` outputs.
 - **Phaser World Engine (`src/game/`)**:
   - [src/game/main.ts](../src/game/main.ts) — `384×216` logical canvas, `pixelArt: true`, `antialias: false`, `roundPixels: true`, `audio: { noAudio: true }` (audio handled cleanly via WebAudio synthesizer in `src/lib/audio/sfx.ts` so HMR/StrictMode teardowns cannot close an active `AudioContext`), Arcade Physics (`gravity: 0`).
-  - [src/game/scenes/WorldScene.ts](../src/game/scenes/WorldScene.ts) & [src/game/systems/WorldManager.ts](../src/game/systems/WorldManager.ts) — Reusable multi-map loader (`apartment`, `nova_city`, `acme_reception`, `engineering_dept`, `security_dept`), NPC waypoint patrols, fade transitions, and keyboard lock when UI overlays or TRACE OS are active.
-  - Core Engines in `src/game/systems/`: `DialogueEngine.ts`, `ProgressionEngine.ts` (`100*(L-1)*L/2` XP curve & rank separation), `QuestEngine.ts` (cycle detection), `SkillTreeEngine.ts`, `InventoryEngine.ts`, `EvidenceEngine.ts`, `RewardEngine.ts` (txId-idempotent), `WorkstationManager.ts`.
+  - [src/game/scenes/WorldScene.ts](../src/game/scenes/WorldScene.ts) & [src/game/systems/WorldManager.ts](../src/game/systems/WorldManager.ts) — Reusable multi-map loader (`apartment`, `nova_city`, `acme_reception`, `engineering_dept`, `security_dept`, `forensics_lab`), NPC waypoint patrols, fade transitions, and keyboard lock when UI overlays or TRACE OS are active.
+  - Core Engines in `src/game/systems/`: `DialogueEngine.ts`, `ProgressionEngine.ts` (`100*(L-1)*L/2` XP curve & rank separation), `QuestEngine.ts` (cycle detection), `SkillTreeEngine.ts`, `InventoryEngine.ts`, `EvidenceEngine.ts` (`observed` / `reported` / `inferred` classification), `RewardEngine.ts` (txId-idempotent), `WorkstationManager.ts`.
+- **Deterministic Security Simulation (`src/features/security-sim/`)**:
+  - `SecuritySimulationEngine.ts`, `DeductionEngine.ts`, `IncidentManager.ts`, plus typed specs in `src/content/security/` (`incidentsCatalog.ts`, `detectionExercises.ts`, `securityHints.ts`, `securityToolsCatalog.ts`). See [SECURITY_SIMULATIONS.md](./SECURITY_SIMULATIONS.md), [DEDUCTION_ENGINE.md](./DEDUCTION_ENGINE.md), and [INCIDENT_AUTHORING.md](./INCIDENT_AUTHORING.md).
 - **TRACE OS Desktop & Virtual Apps (`src/features/trace-os/`)**:
   - **Application Registry & Authoring** ([appRegistry.ts](../src/features/trace-os/registry/appRegistry.ts)): Add a new app by defining a `TraceOsAppDefinition` entry in `TRACE_OS_APPS`, assigning permitted `WorkstationId`s, and registering its React body inside `renderAppContent()` in [TraceOsDesktop.tsx](../src/features/trace-os/desktop/TraceOsDesktop.tsx).
   - **Window Lifecycle** ([WindowManager.ts](../src/features/trace-os/windows/WindowManager.ts), [useTraceOsStore.ts](../src/features/trace-os/stores/useTraceOsStore.ts), [WindowFrame.tsx](../src/features/trace-os/components/WindowFrame.tsx)): Ephemeral window state (drag, resize, focus z-index, minimize, maximize, viewport clamping, singleton reuse) lives strictly in `useTraceOsStore`, isolated from persistent progression state. Pressing `Escape` closes popovers, then the top focused window, before exiting the workstation cleanly.
   - **Virtual Filesystem & Simulated Terminal** ([VirtualFileSystem.ts](../src/features/trace-os/filesystem/VirtualFileSystem.ts), [TerminalRegistry.ts](../src/features/trace-os/terminal/TerminalRegistry.ts)): POSIX path normalization blocks traversal above `/home`; virtual file edits override read/write files locally in `virtualFileEdits`; Terminal executes strictly deterministic commands (`help`, `clear`, `pwd`, `ls`, `cd`, `cat`, `whoami`, `date`, `history`, `echo`) and refuses host/external commands.
 - **State & Versioned Persistence (`src/stores/`, `src/lib/`)**:
-  - [src/stores/gameStore.ts](../src/stores/gameStore.ts) — Single authoritative Zustand progression, quest, evidence, inventory, reward, notification, and virtual workspace store connected via typed [gameEvents.ts](../src/lib/events/gameEvents.ts).
-  - [src/lib/save/localSave.ts](../src/lib/save/localSave.ts) — Schema-validated `trace_save_v4` with automatic non-destructive migration from `trace_save_v1`, `trace_save_v2`, and `trace_save_v3`.
+  - [src/stores/gameStore.ts](../src/stores/gameStore.ts) — Single authoritative Zustand progression, quest, evidence, inventory, Python exercise, security incident, RBAC/firewall policy, detection, reward, notification, and virtual workspace store connected via typed [gameEvents.ts](../src/lib/events/gameEvents.ts).
+  - [src/lib/save/localSave.ts](../src/lib/save/localSave.ts) — Schema-validated `trace_save_v6` with automatic non-destructive migration from `v1`, `v2`, `v3`, `v4`, and `v5`.
 
 ---
 
 ## 2. Target Technology Stack (Full Roadmap)
 
-| Layer | Technology | Status in TRACE-004 |
+| Layer | Technology | Status in TRACE-006 |
 |---|---|---|
 | App Framework | Next.js App Router + TypeScript (`strict: true`) | **Implemented** |
 | Styling & UI | Tailwind CSS + shadcn/ui patterns + Lucide icons | **Implemented** |
 | Client State | Zustand (`useGameStore` + ephemeral `useTraceOsStore`) | **Implemented** |
-| Game Engine | Phaser 4 + Tiled-compatible 5-map world | **Implemented (`WorldManager` / `WorldScene`)** |
+| Game Engine | Phaser 4 + Tiled-compatible 6-map world | **Implemented (`WorldManager` / `WorldScene`)** |
 | Audio | WebAudio synth ambience & SFX (Howler.js later) | **Implemented** |
-| Code Editor & Python | Monaco Editor (`CodeStudioApp`) + Pyodide runner | **Monaco Implemented (`CodeStudioApp`); Pyodide planned for TRACE-005** |
-| Security Simulation | Security Center synthetic telemetry UI | **Initial Triage UI Implemented; Grading planned for TRACE-006** |
+| Code Editor & Python | Monaco Editor (`CodeStudioApp`) + Isolated Pyodide Sandbox | **Implemented (`PY-001`..`PY-003` + `ToolboxApp`)** |
+| Security Simulation | `SecuritySimulationEngine`, `DeductionEngine`, `SecurityCenterApp`, `NetworkLabApp` | **Implemented (`SEC-001`..`SEC-003` + `ToolboxApp`)** |
 | Database & Auth | PostgreSQL + Prisma ORM + Auth.js | *Planned (future milestone)* |
 | Media Storage | Local `public/assets` + Cloudflare R2 resolver | **Local Resolver Implemented** |
-| Testing | Vitest + Playwright | **Implemented (35 unit tests + E2E specs)** |
+| Testing | Vitest + Playwright | **Implemented (48 unit tests + E2E suites)** |
 | Deployment | Docker + Nginx + GitHub | *Planned (future milestone)* |
 
 ---
@@ -54,11 +56,11 @@ TRACE runs on **Next.js 15 App Router** (`next@15.3.1`, `react@19.0.0`, `phaser@
 ### AD-003: Isolated Browser Python Execution (`Pyodide 314.0.8`)
 - Player Python code runs strictly client-side inside an opaque `<iframe sandbox="allow-scripts">` (no `allow-same-origin`, `allow-top-navigation`, or `allow-popups`), a strict `<meta http-equiv="Content-Security-Policy">` restricting network strictly to local static `/pyodide/` assets, a dedicated ES Module Web Worker, worker-level `fetch`/`XHR`/`WebSocket` guards, and `PythonExecutionController` schema + `requestId` checks. See [PYTHON_RUNTIME.md](./PYTHON_RUNTIME.md) and [EXECUTION_ISOLATION.md](./EXECUTION_ISOLATION.md).
 
-### AD-004: Deterministic Cybersecurity Simulations (Future Milestone)
-- Security gameplay operates exclusively against fictional, deterministic models (synthetic logs, permissions, and incident records)—never scanning external targets or exposing exploitable production services.
+### AD-004: Deterministic Cybersecurity Simulations (`TRACE-006`)
+- Security gameplay operates exclusively against fictional, deterministic models (synthetic logs, RBAC ownership rules, Detection tuning datasets, and Network Lab firewall policies)—never scanning external targets or exposing exploitable production services. See [SECURITY_SIMULATIONS.md](./SECURITY_SIMULATIONS.md) and [DEDUCTION_ENGINE.md](./DEDUCTION_ENGINE.md).
 
 ### AD-005: Persistence & Authorization Model
-- **TRACE-001..005**: Local guest saves in `localStorage` (`trace_save_v5`, migrating seamlessly from `v1`/`v2`/`v3`/`v4`) with strict runtime validation (`isValidSaveData`), validated Python exercise snapshots, unlocked software tools, mentor hint progress, and `RewardEngine` idempotent `rewardTransactions`.
+- **TRACE-001..006**: Local guest saves in `localStorage` (`trace_save_v6`, migrating seamlessly from `v1`..`v5`) with strict runtime validation (`isValidSaveData`), validated Python exercise snapshots, unlocked software tools, security incident progress, RBAC/firewall rule overrides, mentor hint progress, and `RewardEngine` idempotent `rewardTransactions`.
 - **Future Milestones**: PostgreSQL + Prisma + Auth.js with server-side session ownership checks on all private save operations.
 
 ### AD-006: Unified Asset Resolver (Local + Cloudflare R2)

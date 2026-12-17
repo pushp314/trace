@@ -220,7 +220,7 @@ test.describe('TRACE-004 TRACE OS Workstations & Virtual Applications', () => {
         await expect(page.getByTestId('trace-os-desktop')).toBeHidden();
 
         const beforePos = await page.evaluate(() => {
-            const raw = window.localStorage.getItem('trace_save_v5');
+            const raw = window.localStorage.getItem('trace_save_v6');
             return raw ? JSON.parse(raw).playerPosition.x : 0;
         });
         await page.keyboard.down('d');
@@ -232,10 +232,10 @@ test.describe('TRACE-004 TRACE OS Workstations & Virtual Applications', () => {
         await page.reload();
         await page.getByRole('button', { name: /CONTINUE/ }).click();
         const savedAfterReload = await page.evaluate(() => {
-            const raw = window.localStorage.getItem('trace_save_v5');
+            const raw = window.localStorage.getItem('trace_save_v6');
             return raw ? JSON.parse(raw) : null;
         });
-        expect(savedAfterReload?.version).toBe(5);
+        expect(savedAfterReload?.version).toBe(6);
         expect(savedAfterReload?.virtualFileEdits['/home/intern/engineering/report.py']).toContain(
             'Fixed type conversion comment',
         );

@@ -10,5 +10,7 @@ export {
     QUEST_PY_002,
     QUEST_PY_003,
     QUEST_SEC_001,
+    QUEST_SEC_002,
+    QUEST_SEC_003,
     QUEST_SIDE_MIRROR_WHISPERS,
 } from '@/content/quests/questsCatalog';

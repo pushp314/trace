@@ -9,7 +9,12 @@ export type CareerId = 'python_engineer' | 'cybersecurity_engineer';
 export type Direction = 'down' | 'up' | 'left' | 'right';
 
 export type MapId =
-    'apartment' | 'nova_city' | 'acme_reception' | 'engineering_dept' | 'security_dept';
+    | 'apartment'
+    | 'nova_city'
+    | 'acme_reception'
+    | 'engineering_dept'
+    | 'security_dept'
+    | 'forensics_lab';
 
 export type ObjectiveId =
     | 'collect_employee_id'
@@ -46,11 +51,36 @@ export type ItemId =
     | 'tool_security_config_reviewer'
     | 'tool_transaction_calculator'
     | 'tool_data_validator'
-    | 'tool_record_comparator';
+    | 'tool_record_comparator'
+    | 'tool_permission_auditor'
+    | 'tool_architecture_reviewer';
 
-export type MissionId = 'py_001' | 'py_002' | 'py_003' | 'sec_001';
+export type MissionId = 'py_001' | 'py_002' | 'py_003' | 'sec_001' | 'sec_002' | 'sec_003';
 
 export type AmbienceKind = 'apartment' | 'city' | 'office' | 'security';
+
+export type SecurityIncidentState =
+    | 'reported'
+    | 'assigned'
+    | 'investigation_in_progress'
+    | 'awaiting_evidence'
+    | 'ready_for_review'
+    | 'contained'
+    | 'resolved';
+
+export type ExtendedEvidenceType =
+    | 'authentication_record'
+    | 'application_log'
+    | 'employee_statement'
+    | 'device_record'
+    | 'access_control_record'
+    | 'configuration_file'
+    | 'historical_document'
+    | 'incident_report'
+    | 'system_health_record'
+    | 'observation';
+
+export type InformationOriginClass = 'observed' | 'reported' | 'inferred';
 
 export type ActiveOverlay =
     | 'none'
@@ -200,6 +230,10 @@ export interface EvidenceDefinition {
     title: string;
     description: string;
     category: EvidenceCategory;
+    evidenceType?: ExtendedEvidenceType;
+    informationClass?: InformationOriginClass;
+    relatedEventId?: string;
+    associatedIncidentId?: string;
     relatedCase: string;
     sourceNpcOrLocation: string;
     sourceLocationId: MapId;
@@ -343,8 +377,67 @@ export interface PlayerProfile {
     storyProgress: StoryFlags;
 }
 
+export interface TimelineAnnotationRecord {
+    eventId: string;
+    note: string;
+    updatedAt: string;
+}
+
+export interface IncidentReportRecord {
+    incidentId: string;
+    missionId: MissionId;
+    classification:
+        'suspicious_unconfirmed' | 'confirmed_compromise' | 'policy_defect' | 'misconfiguration';
+    summary: string;
+    observedFacts: string;
+    attachedEvidenceIds: string[];
+    potentialImpact: string;
+    limitations: string;
+    conclusion: string;
+    recommendedActions: string[];
+    remediationVerified: boolean;
+    submittedAt: string;
+}
+
+export interface SecurityIncidentProgressRecord {
+    incidentId: string;
+    missionId: MissionId;
+    state: SecurityIncidentState;
+    selectedHypothesisId: string | null;
+    supportingEvidenceIds: string[];
+    contradictoryEvidenceIds: string[];
+    deductionPassed: boolean;
+    deductionFeedback: string | null;
+    remediationPassed: boolean;
+    recommendedControls: string[];
+    timelineAnnotations: Record<string, TimelineAnnotationRecord>;
+    report: IncidentReportRecord | null;
+    unlockedHintLevel: number;
+    submittedAt: string | null;
+}
+
+export interface RbacPolicyRuleOverride {
+    ruleId: string;
+    enforceOwnership: boolean;
+    allowedRoles: string[];
+}
+
+export interface FirewallRuleOverride {
+    ruleId: string;
+    action: 'ALLOW' | 'DENY';
+}
+
+export interface DetectionExerciseProgressRecord {
+    exerciseId: string;
+    passed: boolean;
+    truePositives: number;
+    falsePositives: number;
+    falseNegatives: number;
+    lastEvaluatedAt: string;
+}
+
 export interface SaveGameData {
-    version: 5;
+    version: 6;
     characterId: string;
     employeeId: string;
     playerName: string;
@@ -389,6 +482,10 @@ export interface SaveGameData {
     pythonExercises: Record<string, PythonExerciseProgressRecord>;
     softwareTools: Record<string, UnlockedSoftwareToolRecord>;
     submittedMissions: MissionId[];
+    securityIncidents: Record<string, SecurityIncidentProgressRecord>;
+    rbacPolicyOverrides: Record<string, RbacPolicyRuleOverride>;
+    firewallRuleOverrides: Record<string, FirewallRuleOverride>;
+    detectionProgress: Record<string, DetectionExerciseProgressRecord>;
     updatedAt: string;
 }
 

@@ -917,4 +917,31 @@ export const WORLD_DIALOGUES: Record<string, DialogueSequence> = {
             },
         },
     },
+    forensics_cabinet_inspect: {
+        id: 'forensics_cabinet_inspect',
+        startNodeId: 'fci_1',
+        nodes: {
+            fci_1: {
+                id: 'fci_1',
+                speaker: 'Forensics Vault Cabinet',
+                speakerRole: 'Evidence Storage',
+                portrait: PORTRAITS.system,
+                text: 'Inside the humidity-controlled vault rests an LTO backup tape dated 2029-04-17: "BLDG-B // MIRR-0X Checksum — Held per Operations Directive."',
+                effects: { addObservations: ['obs_forensics_cabinet'] },
+            },
+        },
+    },
+    forensics_board_inspect: {
+        id: 'forensics_board_inspect',
+        startNodeId: 'fbi_1',
+        nodes: {
+            fbi_1: {
+                id: 'fbi_1',
+                speaker: 'Forensics Timeline Wall',
+                speakerRole: 'Security Wing',
+                portrait: PORTRAITS.system,
+                text: 'Pinned incident cards compare reported employee memories against immutable SIEM telemetry and subnet boundaries.',
+            },
+        },
+    },
 };

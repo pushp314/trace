@@ -138,6 +138,30 @@ export const SOFTWARE_TOOL_ABILITIES: Record<string, SoftwareToolAbility> = {
         plannedMilestone: 'TRACE-005',
         iconIndex: 8,
     },
+    ability_permission_auditor: {
+        id: 'ability_permission_auditor',
+        name: 'Permission Auditor',
+        career: 'cybersecurity_engineer',
+        category: 'security_tool',
+        description:
+            'Evaluates RBAC policies and resource ownership enforcement rules against synthetic regression suites.',
+        itemId: 'tool_permission_auditor',
+        unlockedBySkillId: 'sec_access_control',
+        plannedMilestone: 'TRACE-006',
+        iconIndex: 9,
+    },
+    ability_architecture_reviewer: {
+        id: 'ability_architecture_reviewer',
+        name: 'Architecture Reviewer',
+        career: 'cybersecurity_engineer',
+        category: 'security_tool',
+        description:
+            'Audits simulated network topology trust boundaries and firewall segmentation rules.',
+        itemId: 'tool_architecture_reviewer',
+        unlockedBySkillId: 'sec_incident_response',
+        plannedMilestone: 'TRACE-006',
+        iconIndex: 9,
+    },
 };
 
 export const SKILLS: SkillDefinition[] = [

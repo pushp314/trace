@@ -2,6 +2,13 @@
 
 All notable milestones and architectural changes to **TRACE — The Art of Investigation** will be recorded in this file.
 
+## [0.6.0] - 2026-12-18 — TRACE-006: Cybersecurity Career and Digital Investigation Engine
+
+### Added
+- **Deterministic Security Simulation & Deduction Engines (`src/features/security-sim/`)**: Added `SecuritySimulationEngine` (event filtering, chronological timeline synthesis, gateway + RBAC ownership evaluation + 4-case security regression suite, Detection Engineering TP/FP/FN alert-fatigue tuner, and Network segmentation policy verifier), `DeductionEngine` (distinguishing `observed`, `reported`, and `inferred` records, rejecting witness-only claims with Elena Ward feedback), and `IncidentManager`.
+- **Upgraded Security Center, Network Lab & Career-Aware Toolbox**: Transformed **Security Center** into a 5-tab investigation workbench (*Triage & Logs*, *Timeline* with persisted annotations, *Deduction Board*, *Policy & Detection* lab, *Incident Report* composer + Elena progressive hints). Added **Network Lab** (`network_lab`) with interactive SVG internal trust-boundary diagram and firewall `ALLOW`/`DENY` rule toggles. Extended **Toolbox** to display and run unlocked Security tools (`Incident Timeline Builder`, `Permission Auditor`, `Architecture Reviewer`).
+- **Digital Forensics Lab & Three Complete Security Investigations**: Added playable `24×18` **Digital Forensics Lab** (`forensics_lab` map north of Security Dept.) with Forensics Vault Cabinet evidence discovery, completed `SEC-001 — The Midnight Login` (`MIRROR-WATCH 2029-04-17`), added `SEC-002 — Someone Else's Records` (`MIRR-ACL-BYPASS`), added `SEC-003 — The Forgotten Server` (`ARCHIVE-MIRR-02` & brother cohort trail), expanded Security Knowledge Base to 14 articles, and upgraded saves to `v6` (`trace_save_v6`) migrating `v1`–`v5`.
+
 ## [0.5.0] - 2026-12-17 — TRACE-005: Python Runtime, Engineering Missions & Software Equipment
 
 ### Added

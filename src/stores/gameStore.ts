@@ -18,8 +18,20 @@ import {
     SOFTWARE_TOOL_DEFINITIONS,
     getPythonExerciseByFilePath,
 } from '@/content/python/exercises/pythonExercises';
+import {
+    SEC_002_INITIAL_RBAC_RULES,
+    SEC_002_REGRESSION_TESTS,
+    SEC_003_INITIAL_FIREWALL_RULES,
+    SEC_003_TOPOLOGY_NODES,
+    SECURITY_INCIDENT_SPECS,
+} from '@/content/security/incidentsCatalog';
+import { SECURITY_TOOL_DEFINITIONS } from '@/content/security/securityToolsCatalog';
 import { SKILLS, SOFTWARE_TOOL_ABILITIES } from '@/content/skills/skillCatalog';
 import { hashPythonSource } from '@/features/python-runtime/protocol/messageProtocol';
+import { DeductionEngine } from '@/features/security-sim/engine/DeductionEngine';
+import { IncidentManager } from '@/features/security-sim/engine/IncidentManager';
+import { SecuritySimulationEngine } from '@/features/security-sim/engine/SecuritySimulationEngine';
+import type { DeductionValidationResult } from '@/features/security-sim/types/securitySim';
 import { VirtualFileSystem } from '@/features/trace-os/filesystem/VirtualFileSystem';
 import type {
     TraceOsAppId,
@@ -63,12 +75,15 @@ import type {
     AppScreen,
     CareerId,
     CollectedEvidenceRecord,
+    DetectionExerciseProgressRecord,
     DialogueChoice,
     DialogueEffects,
     DialogueSequence,
     EvidenceConnection,
     ExerciseTestSummary,
+    FirewallRuleOverride,
     GameSettings,
+    IncidentReportRecord,
     InteractionPromptPayload,
     InventorySlot,
     InvestigationNote,
@@ -79,10 +94,12 @@ import type {
     PlayerPosition,
     PythonExerciseProgressRecord,
     QuestState,
+    RbacPolicyRuleOverride,
     ReputationState,
     RewardBundle,
     RewardTransaction,
     SaveGameData,
+    SecurityIncidentProgressRecord,
     StoryFlags,
     UnlockedSoftwareToolRecord,
 } from '@/types/game';
@@ -136,6 +153,10 @@ export interface GameState {
     pythonExercises: Record<string, PythonExerciseProgressRecord>;
     softwareTools: Record<string, UnlockedSoftwareToolRecord>;
     submittedMissions: MissionId[];
+    securityIncidents: Record<string, SecurityIncidentProgressRecord>;
+    rbacPolicyOverrides: Record<string, RbacPolicyRuleOverride>;
+    firewallRuleOverrides: Record<string, FirewallRuleOverride>;
+    detectionProgress: Record<string, DetectionExerciseProgressRecord>;
 
     activeOverlay: ActiveOverlay;
     activeDialogue: DialogueSequence | null;
@@ -200,6 +221,44 @@ export interface GameState {
         storyRevealTitle?: string;
     };
     recordToolExecution: (toolId: string, summary: string) => void;
+    saveTimelineAnnotation: (incidentId: string, eventId: string, note: string) => void;
+    validateIncidentDeduction: (
+        incidentId: string,
+        selectedHypothesisId: string | null,
+        supportingEvidenceIds: string[],
+        contradictoryEvidenceIds: string[],
+    ) => DeductionValidationResult;
+    updateRbacPolicyRule: (
+        ruleId: string,
+        enforceOwnership: boolean,
+        allowedRoles: string[],
+    ) => void;
+    verifySec002RegressionTests: () => ReturnType<
+        typeof SecuritySimulationEngine.runRbacRegressionTests
+    >;
+    updateFirewallRule: (ruleId: string, action: 'ALLOW' | 'DENY') => void;
+    verifySec003Segmentation: () => ReturnType<
+        typeof SecuritySimulationEngine.evaluateNetworkSegmentation
+    >;
+    recordDetectionExerciseResult: (
+        exerciseId: string,
+        result: {
+            passed: boolean;
+            truePositives: number;
+            falsePositives: number;
+            falseNegatives: number;
+        },
+    ) => void;
+    unlockSecurityHint: (incidentId: string, level: number) => void;
+    submitSecurityIncidentReport: (
+        incidentId: string,
+        reportDraft: Omit<IncidentReportRecord, 'submittedAt' | 'incidentId' | 'missionId'>,
+    ) => {
+        submitted: boolean;
+        reason?: string;
+        rewardsSummary?: string;
+        storyRevealTitle?: string;
+    };
     recordTerminalCommand: (workstationId: WorkstationId, command: string) => void;
     replyToTraceOsMessage: (messageId: string, replyOpt: TraceOsMessageReplyOption) => void;
     saveWorkstationNote: (key: string, content: string) => void;
@@ -223,7 +282,7 @@ export interface GameState {
 
 function toSavePayload(state: GameState): SaveGameData {
     return {
-        version: 5,
+        version: 6,
         characterId: state.characterId,
         employeeId: state.employeeId || DEFAULT_EMPLOYEE_ID,
         playerName: state.playerName,
@@ -268,6 +327,10 @@ function toSavePayload(state: GameState): SaveGameData {
         pythonExercises: state.pythonExercises,
         softwareTools: state.softwareTools,
         submittedMissions: state.submittedMissions,
+        securityIncidents: state.securityIncidents,
+        rbacPolicyOverrides: state.rbacPolicyOverrides,
+        firewallRuleOverrides: state.firewallRuleOverrides,
+        detectionProgress: state.detectionProgress,
         updatedAt: new Date().toISOString(),
     };
 }
@@ -358,6 +421,10 @@ export const useGameStore = create<GameState>((set, get) => ({
     pythonExercises: {},
     softwareTools: {},
     submittedMissions: [],
+    securityIncidents: {},
+    rbacPolicyOverrides: {},
+    firewallRuleOverrides: {},
+    detectionProgress: {},
 
     activeOverlay: 'none',
     activeDialogue: null,
@@ -460,6 +527,10 @@ export const useGameStore = create<GameState>((set, get) => ({
             pythonExercises: {},
             softwareTools: {},
             submittedMissions: [],
+            securityIncidents: {},
+            rbacPolicyOverrides: {},
+            firewallRuleOverrides: {},
+            detectionProgress: {},
             activeOverlay: 'none',
             activeDialogue: null,
             currentDialogueNodeId: null,
@@ -526,6 +597,10 @@ export const useGameStore = create<GameState>((set, get) => ({
             pythonExercises: { ...saved.pythonExercises },
             softwareTools: { ...saved.softwareTools },
             submittedMissions: [...saved.submittedMissions],
+            securityIncidents: { ...saved.securityIncidents },
+            rbacPolicyOverrides: { ...saved.rbacPolicyOverrides },
+            firewallRuleOverrides: { ...saved.firewallRuleOverrides },
+            detectionProgress: { ...saved.detectionProgress },
             activeOverlay: 'none',
             activeDialogue: null,
             currentDialogueNodeId: null,
@@ -1101,9 +1176,15 @@ export const useGameStore = create<GameState>((set, get) => ({
         }
 
         const missionId: MissionId | null =
-            mapId === 'engineering_dept' ? 'py_001' : mapId === 'security_dept' ? 'sec_001' : null;
+            mapId === 'engineering_dept'
+                ? 'py_001'
+                : mapId === 'security_dept' || mapId === 'forensics_lab'
+                  ? 'sec_001'
+                  : null;
         const workstationId: WorkstationId =
-            mapId === 'security_dept' ? 'ws_security_a2' : 'ws_engineering_b2';
+            mapId === 'security_dept' || mapId === 'forensics_lab'
+                ? 'ws_security_a2'
+                : 'ws_engineering_b2';
 
         if (missionId && !state.unlockedMissions.includes(missionId)) {
             set({ unlockedMissions: [...state.unlockedMissions, missionId] });
@@ -1583,6 +1664,474 @@ export const useGameStore = create<GameState>((set, get) => ({
         const saved = toSavePayload(get());
         writeLocalSave(saved);
         set({ savedPreview: saved });
+    },
+
+    saveTimelineAnnotation: (incidentId, eventId, note) => {
+        const spec = SECURITY_INCIDENT_SPECS[incidentId];
+        if (!spec) return;
+        const state = get();
+        const prev = state.securityIncidents[incidentId] ?? {
+            incidentId,
+            missionId: spec.missionId,
+            state: spec.initialState,
+            selectedHypothesisId: null,
+            supportingEvidenceIds: [],
+            contradictoryEvidenceIds: [],
+            deductionPassed: false,
+            deductionFeedback: null,
+            remediationPassed: false,
+            recommendedControls: [],
+            timelineAnnotations: {},
+            report: null,
+            unlockedHintLevel: 0,
+            submittedAt: null,
+        };
+        const updated: SecurityIncidentProgressRecord = {
+            ...prev,
+            timelineAnnotations: {
+                ...prev.timelineAnnotations,
+                [eventId]: {
+                    eventId,
+                    note: note.trim(),
+                    updatedAt: new Date().toISOString(),
+                },
+            },
+        };
+        set({
+            securityIncidents: {
+                ...state.securityIncidents,
+                [incidentId]: updated,
+            },
+            toastMessage: 'Timeline annotation saved',
+        });
+        const saved = toSavePayload(get());
+        writeLocalSave(saved);
+        set({ savedPreview: saved });
+    },
+
+    validateIncidentDeduction: (
+        incidentId,
+        selectedHypothesisId,
+        supportingEvidenceIds,
+        contradictoryEvidenceIds,
+    ) => {
+        const spec = SECURITY_INCIDENT_SPECS[incidentId];
+        if (!spec) {
+            return {
+                valid: false,
+                status: 'incomplete',
+                feedback: 'Unknown security incident.',
+                missingEvidenceIds: [],
+            };
+        }
+
+        const state = get();
+        const collectedIds = state.collectedEvidence.map((e) => e.evidenceId);
+        const result = DeductionEngine.validateHypothesis(spec.hypotheses, {
+            selectedHypothesisId,
+            supportingEvidenceIds,
+            contradictoryEvidenceIds,
+            collectedEvidenceIds: collectedIds,
+            evidenceLinksCount: state.evidenceConnections.length,
+        });
+
+        const prev = state.securityIncidents[incidentId] ?? {
+            incidentId,
+            missionId: spec.missionId,
+            state: spec.initialState,
+            selectedHypothesisId: null,
+            supportingEvidenceIds: [],
+            contradictoryEvidenceIds: [],
+            deductionPassed: false,
+            deductionFeedback: null,
+            remediationPassed: false,
+            recommendedControls: [],
+            timelineAnnotations: {},
+            report: null,
+            unlockedHintLevel: 0,
+            submittedAt: null,
+        };
+
+        const needsRem = Boolean(
+            spec.requiresPolicyRemediation || spec.requiresNetworkSegmentation,
+        );
+        const nextIncState = IncidentManager.deriveIncidentState({
+            hasOpenedIncident: true,
+            collectedEvidenceCount: spec.requiredEvidenceIds.filter((id) =>
+                collectedIds.includes(id),
+            ).length,
+            requiredEvidenceCount: spec.requiredEvidenceIds.length,
+            deductionPassed: result.valid,
+            remediationPassed: prev.remediationPassed,
+            needsRemediation: needsRem,
+            submittedAt: prev.submittedAt,
+        });
+
+        set({
+            securityIncidents: {
+                ...state.securityIncidents,
+                [incidentId]: {
+                    ...prev,
+                    state: nextIncState,
+                    selectedHypothesisId,
+                    supportingEvidenceIds,
+                    contradictoryEvidenceIds,
+                    deductionPassed: result.valid,
+                    deductionFeedback: result.feedback,
+                },
+            },
+        });
+
+        if (result.valid) {
+            playSfx('quest_step');
+            if (spec.missionId === 'sec_001') {
+                get().completeObjective('sec_001_inspect_evidence');
+                get().completeObjective('sec_001_establish_conclusion');
+            } else if (spec.missionId === 'sec_002') {
+                get().completeObjective('sec_002_inspect_policy');
+            } else if (spec.missionId === 'sec_003') {
+                get().completeObjective('sec_003_inspect_topology');
+            }
+        } else {
+            playSfx('ui_click');
+        }
+
+        gameEvents.emit('SECURITY_DEDUCTION_VALIDATED', {
+            incidentId,
+            missionId: spec.missionId,
+            valid: result.valid,
+        });
+
+        const saved = toSavePayload(get());
+        writeLocalSave(saved);
+        set({ savedPreview: saved });
+        return result;
+    },
+
+    updateRbacPolicyRule: (ruleId, enforceOwnership, allowedRoles) => {
+        const state = get();
+        const nextOverrides = {
+            ...state.rbacPolicyOverrides,
+            [ruleId]: { ruleId, enforceOwnership, allowedRoles },
+        };
+        set({ rbacPolicyOverrides: nextOverrides });
+        const saved = toSavePayload(get());
+        writeLocalSave(saved);
+        set({ savedPreview: saved });
+    },
+
+    verifySec002RegressionTests: () => {
+        const state = get();
+        const effectiveRules = SEC_002_INITIAL_RBAC_RULES.map((rule) => {
+            const ov = state.rbacPolicyOverrides[rule.ruleId];
+            return ov
+                ? {
+                      ...rule,
+                      enforceOwnership: ov.enforceOwnership,
+                      allowedRoles: ov.allowedRoles,
+                  }
+                : rule;
+        });
+
+        const regResult = SecuritySimulationEngine.runRbacRegressionTests(
+            effectiveRules,
+            SEC_002_REGRESSION_TESTS,
+        );
+
+        const prev = state.securityIncidents.inc_sec_002 ?? {
+            incidentId: 'inc_sec_002',
+            missionId: 'sec_002' as const,
+            state: 'investigation_in_progress' as const,
+            selectedHypothesisId: null,
+            supportingEvidenceIds: [],
+            contradictoryEvidenceIds: [],
+            deductionPassed: false,
+            deductionFeedback: null,
+            remediationPassed: false,
+            recommendedControls: [],
+            timelineAnnotations: {},
+            report: null,
+            unlockedHintLevel: 0,
+            submittedAt: null,
+        };
+
+        set({
+            securityIncidents: {
+                ...state.securityIncidents,
+                inc_sec_002: {
+                    ...prev,
+                    remediationPassed: regResult.allPassed,
+                },
+            },
+        });
+
+        if (regResult.allPassed) {
+            playSfx('quest_step');
+            get().completeObjective('sec_002_fix_rbac');
+            gameEvents.emit('SECURITY_REMEDIATION_VERIFIED', {
+                incidentId: 'inc_sec_002',
+                missionId: 'sec_002',
+            });
+        }
+
+        const saved = toSavePayload(get());
+        writeLocalSave(saved);
+        set({ savedPreview: saved });
+        return regResult;
+    },
+
+    updateFirewallRule: (ruleId, action) => {
+        const state = get();
+        set({
+            firewallRuleOverrides: {
+                ...state.firewallRuleOverrides,
+                [ruleId]: { ruleId, action },
+            },
+        });
+        const saved = toSavePayload(get());
+        writeLocalSave(saved);
+        set({ savedPreview: saved });
+    },
+
+    verifySec003Segmentation: () => {
+        const state = get();
+        const effectiveRules = SEC_003_INITIAL_FIREWALL_RULES.map((rule) => {
+            const ov = state.firewallRuleOverrides[rule.id];
+            return ov ? { ...rule, action: ov.action } : rule;
+        });
+
+        const simResult = SecuritySimulationEngine.evaluateNetworkSegmentation(
+            SEC_003_TOPOLOGY_NODES,
+            effectiveRules,
+        );
+
+        const prev = state.securityIncidents.inc_sec_003 ?? {
+            incidentId: 'inc_sec_003',
+            missionId: 'sec_003' as const,
+            state: 'investigation_in_progress' as const,
+            selectedHypothesisId: null,
+            supportingEvidenceIds: [],
+            contradictoryEvidenceIds: [],
+            deductionPassed: false,
+            deductionFeedback: null,
+            remediationPassed: false,
+            recommendedControls: [],
+            timelineAnnotations: {},
+            report: null,
+            unlockedHintLevel: 0,
+            submittedAt: null,
+        };
+
+        set({
+            securityIncidents: {
+                ...state.securityIncidents,
+                inc_sec_003: {
+                    ...prev,
+                    remediationPassed: simResult.allPassed,
+                },
+            },
+        });
+
+        if (simResult.allPassed) {
+            playSfx('quest_step');
+            get().completeObjective('sec_003_segment_firewall');
+            gameEvents.emit('SECURITY_REMEDIATION_VERIFIED', {
+                incidentId: 'inc_sec_003',
+                missionId: 'sec_003',
+            });
+        }
+
+        const saved = toSavePayload(get());
+        writeLocalSave(saved);
+        set({ savedPreview: saved });
+        return simResult;
+    },
+
+    recordDetectionExerciseResult: (exerciseId, result) => {
+        const state = get();
+        set({
+            detectionProgress: {
+                ...state.detectionProgress,
+                [exerciseId]: {
+                    exerciseId,
+                    passed: result.passed,
+                    truePositives: result.truePositives,
+                    falsePositives: result.falsePositives,
+                    falseNegatives: result.falseNegatives,
+                    lastEvaluatedAt: new Date().toISOString(),
+                },
+            },
+        });
+        if (result.passed) playSfx('quest_step');
+        const saved = toSavePayload(get());
+        writeLocalSave(saved);
+        set({ savedPreview: saved });
+    },
+
+    unlockSecurityHint: (incidentId, level) => {
+        const spec = SECURITY_INCIDENT_SPECS[incidentId];
+        if (!spec) return;
+        const state = get();
+        const prev = state.securityIncidents[incidentId] ?? {
+            incidentId,
+            missionId: spec.missionId,
+            state: spec.initialState,
+            selectedHypothesisId: null,
+            supportingEvidenceIds: [],
+            contradictoryEvidenceIds: [],
+            deductionPassed: false,
+            deductionFeedback: null,
+            remediationPassed: false,
+            recommendedControls: [],
+            timelineAnnotations: {},
+            report: null,
+            unlockedHintLevel: 0,
+            submittedAt: null,
+        };
+        set({
+            securityIncidents: {
+                ...state.securityIncidents,
+                [incidentId]: {
+                    ...prev,
+                    unlockedHintLevel: Math.max(prev.unlockedHintLevel, Math.min(5, level)),
+                },
+            },
+        });
+        const saved = toSavePayload(get());
+        writeLocalSave(saved);
+        set({ savedPreview: saved });
+    },
+
+    submitSecurityIncidentReport: (incidentId, reportDraft) => {
+        const spec = SECURITY_INCIDENT_SPECS[incidentId];
+        if (!spec) {
+            return { submitted: false, reason: 'Unknown incident definition.' };
+        }
+        const state = get();
+        if (state.submittedMissions.includes(spec.missionId)) {
+            return { submitted: false, reason: `${spec.code} report has already been submitted.` };
+        }
+
+        const progress = state.securityIncidents[incidentId];
+        const validation = IncidentManager.validateIncidentReport(
+            spec,
+            reportDraft,
+            Boolean(progress?.deductionPassed),
+            Boolean(progress?.remediationPassed),
+        );
+        if (!validation.readyToSubmit) {
+            return { submitted: false, reason: validation.reasons[0] };
+        }
+
+        const nowIso = new Date().toISOString();
+        const fullReport: IncidentReportRecord = {
+            ...reportDraft,
+            incidentId,
+            missionId: spec.missionId,
+            submittedAt: nowIso,
+        };
+
+        const toolDef = SECURITY_TOOL_DEFINITIONS[spec.softwareToolId];
+        const nextTools = { ...state.softwareTools };
+        if (toolDef) {
+            nextTools[toolDef.toolId] = {
+                toolId: toolDef.toolId,
+                itemId: toolDef.itemId,
+                name: toolDef.name,
+                description: toolDef.description,
+                sourceMissionId: spec.missionId,
+                version: toolDef.version,
+                capabilityId: toolDef.toolId,
+                inputSchema: toolDef.inputSchema,
+                outputSchema: toolDef.outputSchema,
+                entryFunctionName: 'security_simulation',
+                sourceSnapshot: `# Deterministic Security Tool: ${toolDef.name} (v${toolDef.version})\n# Source Mission: ${spec.code}\n`,
+                validationStatus: 'validated',
+                unlockedAt: nowIso,
+            };
+        }
+
+        set({
+            submittedMissions: [...state.submittedMissions, spec.missionId],
+            completedMissions: state.completedMissions.includes(spec.missionId)
+                ? state.completedMissions
+                : [...state.completedMissions, spec.missionId],
+            questStates: {
+                ...state.questStates,
+                [spec.missionId]: 'completed',
+            },
+            softwareTools: nextTools,
+            securityIncidents: {
+                ...state.securityIncidents,
+                [incidentId]: {
+                    ...(progress ?? {
+                        incidentId,
+                        missionId: spec.missionId,
+                        selectedHypothesisId: null,
+                        supportingEvidenceIds: [],
+                        contradictoryEvidenceIds: [],
+                        deductionPassed: true,
+                        deductionFeedback: null,
+                        remediationPassed: true,
+                        recommendedControls: reportDraft.recommendedActions,
+                        timelineAnnotations: {},
+                        unlockedHintLevel: 0,
+                    }),
+                    state: 'resolved',
+                    recommendedControls: reportDraft.recommendedActions,
+                    report: fullReport,
+                    submittedAt: nowIso,
+                },
+            },
+        });
+
+        for (const objId of spec.submitObjectivesToComplete) {
+            get().completeObjective(objId);
+        }
+
+        get().grantReward(
+            `tx_submit_${spec.missionId}`,
+            `${spec.code}: ${spec.title}`,
+            spec.rewards,
+        );
+
+        const unlockedNext = spec.rewards.unlockQuestIds?.[0];
+        if (unlockedNext) {
+            set({
+                trackedQuestId: unlockedNext,
+                questStates: {
+                    ...get().questStates,
+                    [unlockedNext]: 'active',
+                },
+            });
+        }
+
+        playSfx('pickup');
+        if (toolDef) {
+            gameEvents.emit('TOOL_UNLOCKED', { toolId: toolDef.toolId, itemId: toolDef.itemId });
+            get().pushNotification({
+                dedupeKey: `sec_tool_unlocked_${toolDef.toolId}`,
+                category: 'assignment',
+                title: `Security Tool Unlocked: ${toolDef.name}`,
+                body: 'Available now in TRACE OS Toolbox & Inventory.',
+            });
+        }
+        gameEvents.emit('INCIDENT_SUBMITTED', {
+            incidentId,
+            missionId: spec.missionId,
+            toolId: toolDef?.toolId ?? '',
+        });
+        set({ toastMessage: `${spec.code} Submitted • +${spec.rewards.xp ?? 0} XP` });
+
+        const saved = toSavePayload(get());
+        writeLocalSave(saved);
+        set({ savedPreview: saved });
+
+        return {
+            submitted: true,
+            rewardsSummary: `+${spec.rewards.xp ?? 0} XP • +${spec.rewards.credits ?? 0} Credits • Unlocked ${toolDef?.name ?? 'Security Tool'}`,
+            storyRevealTitle: spec.storyRevealTitle,
+        };
     },
 
     recordTerminalCommand: (workstationId, command) => {

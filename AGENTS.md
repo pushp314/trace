@@ -61,7 +61,8 @@ src/
   workers/                  # Isolated runtime helpers
   features/
     python-runtime/         # Isolated Pyodide sandbox iframe + module worker, protocol, controller
-    trace-os/               # TRACE OS desktop, WindowManager, VirtualFS, Code Studio, Toolbox, Security Ctr
+    security-sim/           # Deterministic SOC engine, DeductionEngine, IncidentManager
+    trace-os/               # TRACE OS desktop, WindowManager, VirtualFS, Code Studio, Security Ctr, Network Lab, Toolbox
   lib/                      # Asset resolver, persistence, auth, helpers
   types/                    # Shared TypeScript interfaces
 public/assets/              # Local game assets & asset manifest

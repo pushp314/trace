@@ -298,4 +298,88 @@ export const KNOWLEDGE_BASE_ARTICLES: KnowledgeArticleDefinition[] = [
         whyItMatters:
             'Repeatable forensic hygiene prepares you for deeper institutional mysteries like Project MIRROR.',
     },
+    {
+        id: 'kb_sec_cookies_sessions',
+        career: 'cybersecurity_engineer',
+        topic: 'Cookies and Sessions',
+        title: 'Session Identifiers, Expiration, and Server Verification',
+        relatedMissionId: 'sec_001',
+        explanation:
+            'HTTP is stateless, so servers maintain login state using opaque session tokens stored in HttpOnly, Secure, SameSite cookies. Expired tokens trigger re-authentication or automated refresh prompts.',
+        workplaceScenario:
+            'In SEC-001, `expired_session_token` at 00:12:04Z followed by an MFA-verified session from recognized laptop DEV-8841 indicates a timed renewal rather than stolen cookies.',
+        codeOrLogExample: `Set-Cookie: trace_sid=opaque_v1; HttpOnly; Secure; SameSite=Lax`,
+        whyItMatters:
+            'Properly scoped and expiring session tokens shrink the impact window of device or token exposure.',
+    },
+    {
+        id: 'kb_sec_access_control_policies',
+        career: 'cybersecurity_engineer',
+        topic: 'Access-Control Policies & Least Privilege',
+        title: 'Enforcing Resource Ownership at Server Boundaries',
+        relatedMissionId: 'sec_002',
+        explanation:
+            'Role-Based Access Control (RBAC) restricts actions by role, while Object-Level Ownership checks ensure a customer can read only records whose `ownerId` matches their authenticated identity (preventing IDOR / Broken Object Level Authorization per OWASP API Security Top 10).',
+        workplaceScenario:
+            'In SEC-002, Engineering checked `role == "customer"`, omitting `enforceOwnership`. Any signed-in customer could request `/api/v1/customers/C-1089/invoices`.',
+        codeOrLogExample: `# Broken:\nif user.role == "customer": return allow()\n# Fixed (Least Privilege + Ownership):\nif user.role == "customer" and invoice.owner_id == user.id:\n    return allow()`,
+        whyItMatters:
+            'Authentication alone never protects tenant privacy; least-privilege ownership checks must run server-side on every object lookup.',
+    },
+    {
+        id: 'kb_sec_network_segmentation',
+        career: 'cybersecurity_engineer',
+        topic: 'Network Segmentation',
+        title: 'Trust Boundaries, Firewalls, and Decommissioned Hosts',
+        relatedMissionId: 'sec_003',
+        explanation:
+            'Network segmentation isolates workstations, application APIs, primary databases, monitoring nodes, and legacy zones behind explicit allow/deny firewall policies so a compromise or stale host cannot pivot freely.',
+        workplaceScenario:
+            'In SEC-003, forgotten host `ARCHIVE-MIRR-02` sat on a Building-B subnet with `ALLOW` routes directly into the App Server and Primary Database.',
+        codeOrLogExample: `Rule Check:\nDENY 10.42.99.77 (ARCHIVE-MIRR-02) -> ANY internal DB/API`,
+        whyItMatters:
+            'Default-deny segmentation enforces defense-in-depth and shrinks lateral movement blast radius.',
+    },
+    {
+        id: 'kb_sec_vulnerability_management',
+        career: 'cybersecurity_engineer',
+        topic: 'Vulnerability & Configuration Management',
+        title: 'Asset Inventory, Remediation & Secure Defaults',
+        relatedMissionId: 'sec_003',
+        explanation:
+            'You cannot defend assets missing from inventory. Vulnerability and configuration management tracks every active host, service port, and policy setting through discovery, risk prioritization, remediation, and verification.',
+        workplaceScenario:
+            'Decommissioned Building-B servers removed from HR spreadsheets but left routable on firewalls become invisible blind spots.',
+        codeOrLogExample: `1. Inventory asset (IP, owner, purpose)\n2. Audit exposure & config drift\n3. Patch or isolate\n4. Verify removal`,
+        whyItMatters:
+            'Zombie servers and forgotten test bypasses (`MIRR-ACL-BYPASS`) bypass modern controls elsewhere.',
+    },
+    {
+        id: 'kb_sec_detection_engineering',
+        career: 'cybersecurity_engineer',
+        topic: 'Detection Engineering',
+        title: 'Balancing Coverage Against False Positives & Alert Fatigue',
+        relatedMissionId: 'sec_003',
+        explanation:
+            'Good detection rules combine event category, meaningful thresholds, and time windows so real anomalies trigger high-signal alerts (True Positives) without drowning analysts in benign noise (False Positives).',
+        workplaceScenario:
+            'Alerting on every single failed login floods the SOC during routine token expirations, whereas 5+ failures in 5 minutes or explicit `policy_override` events highlight genuine risk.',
+        codeOrLogExample: `Rule: eventType == "failed_login" AND count >= 3 within 5m\nAvoid: threshold = 1 (causes routine token alert fatigue)`,
+        whyItMatters:
+            'High-precision detections keep analysts alert and uncover subtle manipulation such as unauthorized legacy overrides.',
+    },
+    {
+        id: 'kb_sec_containment_regression',
+        career: 'cybersecurity_engineer',
+        topic: 'Incident Containment & Regression Testing',
+        title: 'Proportional Containment and Security Regression Suites',
+        relatedMissionId: 'sec_002',
+        explanation:
+            'Containment stops active harm proportionately (scoping session revocations or isolating a specific subnet) without breaking healthy business operations, and security regression tests encode the fix so broken access controls never quietly return.',
+        workplaceScenario:
+            'After toggling `enforceOwnership: true` in SEC-002, running automated regression tests proves `C-1042` keeps own-invoice access while cross-tenant `C-1089` requests return `403 DENY`.',
+        codeOrLogExample: `assert evaluate(actor="C-1042", owner="C-1042") == ALLOW\nassert evaluate(actor="C-1042", owner="C-1089") == DENY`,
+        whyItMatters:
+            'Security fixes without automated regression tests tend to regress in the next release.',
+    },
 ];

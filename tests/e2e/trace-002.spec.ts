@@ -22,6 +22,7 @@ interface StoredSaveV2 {
 async function readSavedState(page: Page): Promise<StoredSaveV2 | null> {
     return page.evaluate(() => {
         const raw =
+            window.localStorage.getItem('trace_save_v6') ??
             window.localStorage.getItem('trace_save_v5') ??
             window.localStorage.getItem('trace_save_v4') ??
             window.localStorage.getItem('trace_save_v3') ??

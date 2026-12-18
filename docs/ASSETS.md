@@ -33,6 +33,6 @@ Generated deterministically via `npm run assets:normalize` ([scripts/normalize-a
 
 ---
 
-## 3. Source Archives (`public/assets/source/`)
+## 3. Source Archives & Verification (`public/assets/source/`)
 
-The extracted source archives are stored under `public/assets/source/` for reproducible asset normalization via `npm run assets:normalize`.
+The extracted source archives are stored under `public/assets/source/` for reproducible asset normalization via `npm run assets:normalize`. All `1,317` normalized asset files under `public/assets/` are verified deterministically via `npm run assets:upload-r2` (`--dry-run`) for SHA-256 integrity prior to any Cloudflare R2 sync.

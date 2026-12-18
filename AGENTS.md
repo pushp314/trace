@@ -58,17 +58,20 @@ src/
     dialogues/              # Typed dialogue graphs with stable IDs
     npcs/                   # Typed NPC profiles & schedules/behaviors
   stores/                   # Zustand client state stores
+  server/                   # Prisma singleton, Auth session guards, DAL services, rate limit
   workers/                  # Isolated runtime helpers
   features/
     python-runtime/         # Isolated Pyodide sandbox iframe + module worker, protocol, controller
     security-sim/           # Deterministic SOC engine, DeductionEngine, IncidentManager
     trace-os/               # TRACE OS desktop, WindowManager, VirtualFS, Code Studio, Security Ctr, Network Lab, Toolbox
-  lib/                      # Asset resolver, persistence, auth, helpers
+  lib/                      # Asset resolver, validation, persistence (local + cloud), auth, helpers
   types/                    # Shared TypeScript interfaces
 public/assets/              # Local game assets & asset manifest
 prisma/                     # Prisma schema & migrations
+nginx/                      # Production reverse-proxy template (`trace.conf`)
+scripts/                    # Asset normalization, Pyodide sync, R2 upload, PostgreSQL backup/restore
 tests/                      # Vitest & Playwright suites
-docs/                       # Design, architecture, assets, roadmap, changelog
+docs/                       # Design, architecture, security, deployment, backup, release docs
 ```
 
 ### Engine & UI Rules

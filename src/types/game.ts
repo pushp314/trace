@@ -127,6 +127,7 @@ export interface GameSettings {
     sfxVolume: number;
     musicVolume: number;
     ambienceEnabled: boolean;
+    voiceNarrationEnabled?: boolean;
     textSpeed: 'normal' | 'fast';
     typewriterEnabled: boolean;
     reducedMotion: boolean;

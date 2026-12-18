@@ -470,6 +470,27 @@ export const WORLD_DIALOGUES: Record<string, DialogueSequence> = {
             },
         },
     },
+    marcus_alpha_cliffhanger: {
+        id: 'marcus_alpha_cliffhanger',
+        startNodeId: 'mv_c1',
+        nodes: {
+            mv_c1: {
+                id: 'mv_c1',
+                speaker: 'Marcus Vale',
+                speakerRole: 'Operations Director',
+                portrait: PORTRAITS.marcus,
+                text: 'Word travels quickly from your division leads. You’ve been asking questions about old Building B cohort records and dates from 2029.',
+                nextNodeId: 'mv_c2',
+            },
+            mv_c2: {
+                id: 'mv_c2',
+                speaker: 'Marcus Vale',
+                speakerRole: 'Operations Director',
+                portrait: PORTRAITS.marcus,
+                text: 'Those directories were sealed by Directorate decree long before you arrived. Focus on your assigned queue—or you may discover why your brother stopped asking.',
+            },
+        },
+    },
     lobby_need_evelyn: {
         id: 'lobby_need_evelyn',
         startNodeId: 'lne_1',

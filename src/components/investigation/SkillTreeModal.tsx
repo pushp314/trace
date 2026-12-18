@@ -79,9 +79,9 @@ export function SkillTreeModal() {
             aria-modal="true"
             aria-label="Career Skill Tree"
             data-testid="skills-modal"
-            className="pointer-events-auto fixed inset-0 z-40 flex items-center justify-center bg-midnight/85 p-4 backdrop-blur-xs"
+            className="pointer-events-auto fixed inset-0 z-40 flex items-center justify-center bg-[#081015]/88 p-4 backdrop-blur-sm"
         >
-            <div className="flex max-h-[90vh] w-full max-w-5xl flex-col border-2 border-teal bg-slate p-5 text-cream shadow-2xl">
+            <div className="flex max-h-[90vh] w-full max-w-5xl flex-col border-2 border-teal bg-[#1A2C37] p-5 text-cream shadow-[0_20px_60px_rgba(0,0,0,0.85)]">
                 {/* Header */}
                 <div className="mb-4 flex items-center justify-between border-b border-cream/20 pb-3">
                     <div>

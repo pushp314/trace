@@ -2,8 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { expect, Page, test } from '@playwright/test';
 
-const SCREENSHOT_DIR =
-    '/Users/pushp/.gemini/antigravity/brain/d5e3a0f2-7a62-40c7-82e1-c0a65f12ccfe/scratch/screenshots_trace002';
+const SCREENSHOT_DIR = path.join(process.cwd(), 'test-results', 'screenshots', 'trace-002');
 
 interface StoredSaveV2 {
     version: number;

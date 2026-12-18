@@ -21,7 +21,7 @@ const MAX_OUTPUT_CHARS = ${MAX_OUTPUT_CHARS};
 
 // Capture native fetch before restricting network capabilities inside the worker.
 const _nativeFetch = globalThis.fetch.bind(globalThis);
-globalThis.fetch = async (input, init) => {
+globalThis.fetch = (input, init) => {
   const targetUrl =
     typeof input === 'string'
       ? input

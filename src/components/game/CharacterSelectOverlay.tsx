@@ -8,15 +8,21 @@ import { useGameStore } from '@/stores/gameStore';
 import type { CareerId } from '@/types/game';
 
 export function CharacterSelectOverlay() {
+    const authUser = useGameStore((s) => s.authUser);
+    const cloudCharacters = useGameStore((s) => s.cloudCharacters);
     const startNewGame = useGameStore((s) => s.startNewGame);
+    const createAndPlayCloudCharacter = useGameStore((s) => s.createAndPlayCloudCharacter);
     const returnToMenu = useGameStore((s) => s.returnToMenu);
     const savedPreview = useGameStore((s) => s.savedPreview);
 
     const [playerName, setPlayerName] = useState('Alex Mercer');
     const [selectedCareer, setSelectedCareer] = useState<CareerId>('python_engineer');
+    const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
-    const handleSubmit = (e: React.FormEvent) => {
+    const canCreateCloud = Boolean(authUser && cloudCharacters.length < authUser.maxCharacters);
+
+    const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         const trimmed = playerName.trim();
         if (trimmed.length < 2) {
@@ -24,6 +30,15 @@ export function CharacterSelectOverlay() {
             return;
         }
         setError(null);
+        if (canCreateCloud) {
+            setSubmitting(true);
+            const res = await createAndPlayCloudCharacter(trimmed, selectedCareer);
+            setSubmitting(false);
+            if (!res.ok) {
+                setError(res.message ?? 'Could not create cloud character.');
+            }
+            return;
+        }
         startNewGame(trimmed, selectedCareer);
     };
 
@@ -132,15 +147,20 @@ export function CharacterSelectOverlay() {
 
                 <div className="flex flex-col items-center justify-between gap-3 border-t border-cream/20 pt-4 sm:flex-row">
                     <div className="text-xs text-sand">
-                        {savedPreview
-                            ? `Starting a new game will replace local save for "${savedPreview.playerName}".`
-                            : 'Progress is automatically saved locally in your browser.'}
+                        {canCreateCloud
+                            ? `Creating new Cloud Character (${cloudCharacters.length + 1}/${authUser!.maxCharacters}) on your account.`
+                            : authUser
+                              ? `Account character limit (${authUser.maxCharacters}/${authUser.maxCharacters}) reached — starting in Guest local slot.`
+                              : savedPreview
+                                ? `Starting a new game will replace local save for "${savedPreview.playerName}".`
+                                : 'Progress is automatically saved locally in your browser.'}
                     </div>
                     <button
                         type="submit"
-                        className="flex w-full items-center justify-center gap-2 border-2 border-teal bg-teal px-6 py-2.5 font-pixel text-xs text-midnight transition hover:bg-amber hover:border-amber sm:w-auto"
+                        disabled={submitting}
+                        className="flex w-full items-center justify-center gap-2 border-2 border-teal bg-teal px-6 py-2.5 font-pixel text-xs text-midnight transition hover:bg-amber hover:border-amber disabled:opacity-50 sm:w-auto"
                     >
-                        BEGIN DAY 1
+                        {submitting ? 'CREATING...' : 'BEGIN DAY 1'}
                         <ArrowRight className="h-4 w-4" />
                     </button>
                 </div>

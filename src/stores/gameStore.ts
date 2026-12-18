@@ -59,17 +59,37 @@ import { evaluateSkillNode } from '@/game/systems/SkillTreeEngine';
 import { playSfx, startAmbience, stopAmbience, syncAmbienceSettings } from '@/lib/audio/sfx';
 import { gameEvents } from '@/lib/events/gameEvents';
 import {
+    clearLocalSave,
     createInitialReputation,
     createInitialSave,
     createInitialStoryFlags,
     DEFAULT_EMPLOYEE_ID,
     DEFAULT_PLAYER_SPAWN,
     DEFAULT_SETTINGS,
+    loadAccountCacheSave,
     loadLocalSave,
     loadSettings,
+    peekGuestLocalSave,
+    writeAccountCacheSave,
     writeLocalSave,
     writeSettings,
 } from '@/lib/save/localSave';
+import {
+    createCloudCharacter,
+    deleteCloudCharacter,
+    fetchAuthenticatedProfile,
+    fetchConfiguredProviders,
+    importGuestSaveToCloud,
+    loadCloudCharacterSave,
+    pushCloudSave,
+    renameCloudCharacter,
+    syncPreferencesToCloud,
+    type CloudCharacterSummary,
+    type CloudConflictPayload,
+    type CloudProfileSummary,
+    type CloudSyncStatus,
+    type ConfiguredAuthProviders,
+} from '@/lib/save/cloudSaveClient';
 import type {
     ActiveOverlay,
     AppScreen,
@@ -167,7 +187,40 @@ export interface GameState {
     isTransitioning: boolean;
     settings: GameSettings;
 
+    // TRACE-007 Auth & Cloud Sync State
+    authLoaded: boolean;
+    authUser: CloudProfileSummary | null;
+    configuredProviders: ConfiguredAuthProviders;
+    cloudCharacters: CloudCharacterSummary[];
+    activeCloudCharacterId: string | null;
+    cloudRevision: number;
+    syncStatus: CloudSyncStatus;
+    syncErrorMessage: string | null;
+    pendingConflict: CloudConflictPayload | null;
+    pendingGuestImportPreview: SaveGameData | null;
+    guestImportDismissed: boolean;
+
     initFromStorage: () => void;
+    refreshAuthSession: () => Promise<void>;
+    createAndPlayCloudCharacter: (
+        playerName: string,
+        career: CareerId,
+    ) => Promise<{ ok: boolean; message?: string }>;
+    loadAndPlayCloudCharacter: (characterId: string) => Promise<{ ok: boolean; message?: string }>;
+    renameAccountCharacter: (
+        characterId: string,
+        displayName: string,
+    ) => Promise<{ ok: boolean; message?: string }>;
+    deleteAccountCharacter: (characterId: string) => Promise<{ ok: boolean; message?: string }>;
+    importGuestProgressToAccount: (
+        overrideName?: string,
+    ) => Promise<{ ok: boolean; message?: string }>;
+    dismissGuestImportPrompt: () => void;
+    resolveCloudConflict: (
+        choice: 'keep_local' | 'use_cloud',
+    ) => Promise<{ ok: boolean; message?: string }>;
+    retryCloudSync: () => Promise<void>;
+    signOutAccount: () => Promise<void>;
     goToCharacterSelect: () => void;
     returnToMenu: () => void;
     startNewGame: (playerName: string, career: CareerId) => void;
@@ -372,6 +425,199 @@ function buildEvalContext(state: GameState): DialogueEvalContext {
 
 const SKILLS_BY_ID = Object.fromEntries(SKILLS.map((s) => [s.id, s]));
 
+function writeScopedCache(state: GameState, saved: SaveGameData): boolean {
+    if (state.authUser && state.activeCloudCharacterId) {
+        return writeAccountCacheSave(saved, {
+            userId: state.authUser.id,
+            characterId: state.activeCloudCharacterId,
+        });
+    }
+    return writeLocalSave(saved);
+}
+
+let cloudSyncTimer: ReturnType<typeof setTimeout> | null = null;
+let cloudSyncInFlight: Promise<void> | null = null;
+let cloudResyncRequested = false;
+
+async function executeCloudSync(
+    get: () => GameState,
+    set: (partial: Partial<GameState>) => void,
+): Promise<void> {
+    if (cloudSyncInFlight) {
+        cloudResyncRequested = true;
+        return cloudSyncInFlight;
+    }
+
+    const state = get();
+    const userId = state.authUser?.id;
+    const charId = state.activeCloudCharacterId;
+    if (!userId || !charId || state.pendingConflict) {
+        return;
+    }
+
+    const expectedRevision = state.cloudRevision;
+    const snapshot = toSavePayload(state);
+    snapshot.characterId = charId;
+
+    set({ syncStatus: 'syncing', syncErrorMessage: null });
+
+    const run = (async () => {
+        const res = await pushCloudSave(charId, expectedRevision, snapshot);
+        const latestState = get();
+        // Guard against user signing out or switching character while request was in flight
+        if (latestState.authUser?.id !== userId || latestState.activeCloudCharacterId !== charId) {
+            return;
+        }
+
+        if (res.status === 'synced') {
+            writeAccountCacheSave(res.save.snapshot, { userId, characterId: charId });
+            set({
+                cloudRevision: res.save.revision,
+                syncStatus: 'synced',
+                syncErrorMessage: null,
+                pendingConflict: null,
+                savedPreview: res.save.snapshot,
+                cloudCharacters: latestState.cloudCharacters.map((c) =>
+                    c.id === charId
+                        ? {
+                              ...c,
+                              displayName: res.save.snapshot.playerName,
+                              level: res.save.snapshot.level,
+                              rank: res.save.snapshot.rank,
+                              currentMap: res.save.snapshot.currentMap,
+                              revision: res.save.revision,
+                              saveUpdatedAt: res.save.updatedAt,
+                              lastPlayedAt: res.save.updatedAt,
+                          }
+                        : c,
+                ),
+            });
+            return;
+        }
+
+        if (res.status === 'conflict') {
+            cloudResyncRequested = false;
+            set({
+                syncStatus: 'conflict',
+                pendingConflict: res.conflict,
+                syncErrorMessage: res.conflict.message,
+            });
+            return;
+        }
+
+        if (res.status === 'offline') {
+            set({
+                syncStatus: 'offline',
+                syncErrorMessage: res.message,
+            });
+            return;
+        }
+
+        set({
+            syncStatus: 'error',
+            syncErrorMessage: res.message,
+        });
+    })();
+
+    cloudSyncInFlight = run;
+    try {
+        await run;
+    } finally {
+        cloudSyncInFlight = null;
+        if (cloudResyncRequested && !get().pendingConflict) {
+            cloudResyncRequested = false;
+            void executeCloudSync(get, set);
+        }
+    }
+}
+
+function scheduleCloudCheckpointSync(
+    get: () => GameState,
+    set: (partial: Partial<GameState>) => void,
+    immediate = false,
+): void {
+    const state = get();
+    if (!state.authUser || !state.activeCloudCharacterId || state.pendingConflict) {
+        return;
+    }
+    if (cloudSyncTimer) {
+        clearTimeout(cloudSyncTimer);
+        cloudSyncTimer = null;
+    }
+    if (immediate) {
+        void executeCloudSync(get, set);
+        return;
+    }
+    cloudSyncTimer = setTimeout(() => {
+        cloudSyncTimer = null;
+        void executeCloudSync(get, set);
+    }, 850);
+}
+
+function mapSavedToPlayingState(saved: SaveGameData): Partial<GameState> {
+    return {
+        screen: 'playing',
+        savedPreview: saved,
+        characterId: saved.characterId,
+        employeeId: saved.employeeId || DEFAULT_EMPLOYEE_ID,
+        playerName: saved.playerName,
+        career: saved.career,
+        rank: saved.rank,
+        level: saved.level,
+        xp: saved.xp,
+        xpToNext: saved.xpToNext,
+        totalXp: saved.totalXp,
+        skillPoints: saved.skillPoints,
+        unlockedSkills: [...saved.unlockedSkills],
+        unlockedAbilities: [...saved.unlockedAbilities],
+        credits: saved.credits,
+        reputation: {
+            ...saved.reputation,
+            npcRelationships: { ...saved.reputation.npcRelationships },
+        },
+        currentMap: saved.currentMap,
+        playerPosition: { ...saved.playerPosition },
+        discoveredLocations: [...saved.discoveredLocations],
+        questStates: { ...saved.questStates },
+        trackedQuestId: saved.trackedQuestId,
+        completedObjectives: [...saved.completedObjectives],
+        completedMissions: [...saved.completedMissions],
+        collectedItems: [...saved.collectedItems],
+        inventory: saved.inventory.map((s) => ({ ...s })),
+        collectedEvidence: saved.collectedEvidence.map((e) => ({ ...e })),
+        evidenceConnections: saved.evidenceConnections.map((c) => ({ ...c })),
+        investigationNotes: saved.investigationNotes.map((n) => ({ ...n })),
+        rewardTransactions: saved.rewardTransactions.map((t) => ({ ...t })),
+        storyProgress: { ...saved.storyProgress },
+        readMessageIds: [...saved.readMessageIds],
+        repliedMessageIds: [...saved.repliedMessageIds],
+        knownNpcIds: [...saved.knownNpcIds],
+        collectedObservations: [...saved.collectedObservations],
+        unlockedMissions: [...saved.unlockedMissions],
+        selectedChoices: [...saved.selectedChoices],
+        virtualFileEdits: { ...saved.virtualFileEdits },
+        discoveredVirtualFiles: [...saved.discoveredVirtualFiles],
+        terminalHistoryByWorkstation: { ...saved.terminalHistoryByWorkstation },
+        workstationNotes: { ...saved.workstationNotes },
+        notifications: saved.notifications.map((n) => ({ ...n })),
+        activeWorkstationId: null,
+        lastOpenAppsByWorkstation: { ...saved.lastOpenAppsByWorkstation },
+        pythonExercises: { ...saved.pythonExercises },
+        softwareTools: { ...saved.softwareTools },
+        submittedMissions: [...saved.submittedMissions],
+        securityIncidents: { ...saved.securityIncidents },
+        rbacPolicyOverrides: { ...saved.rbacPolicyOverrides },
+        firewallRuleOverrides: { ...saved.firewallRuleOverrides },
+        detectionProgress: { ...saved.detectionProgress },
+        activeOverlay: 'none',
+        activeDialogue: null,
+        currentDialogueNodeId: null,
+        dialogueOnCompleteCallback: null,
+        interactionPrompt: null,
+        isTransitioning: false,
+    };
+}
+
 export const useGameStore = create<GameState>((set, get) => ({
     initialized: false,
     screen: 'menu',
@@ -435,6 +681,18 @@ export const useGameStore = create<GameState>((set, get) => ({
     isTransitioning: false,
     settings: { ...DEFAULT_SETTINGS },
 
+    authLoaded: false,
+    authUser: null,
+    configuredProviders: { github: false, google: false },
+    cloudCharacters: [],
+    activeCloudCharacterId: null,
+    cloudRevision: 1,
+    syncStatus: 'local_only',
+    syncErrorMessage: null,
+    pendingConflict: null,
+    pendingGuestImportPreview: null,
+    guestImportDismissed: false,
+
     initFromStorage: () => {
         const saved = loadLocalSave();
         const settings = loadSettings();
@@ -442,6 +700,329 @@ export const useGameStore = create<GameState>((set, get) => ({
             initialized: true,
             savedPreview: saved,
             settings,
+        });
+        void get().refreshAuthSession();
+    },
+
+    refreshAuthSession: async () => {
+        const [providers, authRes] = await Promise.all([
+            fetchConfiguredProviders(),
+            fetchAuthenticatedProfile(),
+        ]);
+
+        if (!authRes.authenticated || !authRes.profile) {
+            set({
+                authLoaded: true,
+                configuredProviders: providers,
+                authUser: null,
+                cloudCharacters: [],
+                activeCloudCharacterId: null,
+                pendingGuestImportPreview: null,
+                syncStatus: authRes.offline ? 'offline' : 'local_only',
+            });
+            return;
+        }
+
+        const chars = authRes.characters ?? [];
+        const guestCandidate = !get().guestImportDismissed ? peekGuestLocalSave() : null;
+        const nextSettings = authRes.preferences ?? get().settings;
+        writeSettings(nextSettings);
+        syncAmbienceSettings();
+
+        // If not currently playing, preview the active/most recent cloud character if available
+        let nextPreview = get().savedPreview;
+        let nextActiveCharId = get().activeCloudCharacterId;
+        let nextRev = get().cloudRevision;
+        if (get().screen !== 'playing') {
+            if (chars.length > 0) {
+                const topChar = chars[0];
+                nextActiveCharId = topChar.id;
+                nextRev = topChar.revision;
+                const cached = loadAccountCacheSave({
+                    userId: authRes.profile.id,
+                    characterId: topChar.id,
+                });
+                if (cached) {
+                    nextPreview = cached;
+                }
+            } else {
+                nextActiveCharId = null;
+                nextPreview = null;
+            }
+        }
+
+        set({
+            authLoaded: true,
+            configuredProviders: providers,
+            authUser: authRes.profile,
+            cloudCharacters: chars,
+            activeCloudCharacterId: nextActiveCharId,
+            cloudRevision: nextRev,
+            savedPreview: nextPreview,
+            settings: nextSettings,
+            pendingGuestImportPreview: guestCandidate,
+            syncStatus: nextActiveCharId ? 'synced' : 'local_only',
+        });
+    },
+
+    createAndPlayCloudCharacter: async (playerName, career) => {
+        const cleanName = playerName.trim();
+        if (!cleanName) return { ok: false, message: 'Character name is required.' };
+        const res = await createCloudCharacter({ displayName: cleanName, career });
+        if (!res.ok) {
+            return { ok: false, message: res.message };
+        }
+        const userId = get().authUser?.id;
+        if (userId) {
+            writeAccountCacheSave(res.save.snapshot, {
+                userId,
+                characterId: res.character.id,
+            });
+        }
+        playSfx('quest_step');
+        startAmbience(WORLD_MAPS.apartment.ambience);
+        set({
+            ...mapSavedToPlayingState(res.save.snapshot),
+            activeCloudCharacterId: res.character.id,
+            cloudRevision: res.save.revision,
+            cloudCharacters: [res.character, ...get().cloudCharacters],
+            syncStatus: 'synced',
+            syncErrorMessage: null,
+            pendingConflict: null,
+            toastMessage: `Created Cloud Agent: ${res.character.displayName}`,
+        });
+        return { ok: true };
+    },
+
+    loadAndPlayCloudCharacter: async (characterId) => {
+        const userId = get().authUser?.id;
+        if (!userId) return { ok: false, message: 'Sign in required.' };
+
+        const cached = loadAccountCacheSave({ userId, characterId });
+        const res = await loadCloudCharacterSave(characterId);
+        if (!res.ok) {
+            if (res.offline && cached) {
+                playSfx('ui_click');
+                startAmbience(WORLD_MAPS[cached.currentMap].ambience);
+                set({
+                    ...mapSavedToPlayingState(cached),
+                    activeCloudCharacterId: characterId,
+                    syncStatus: 'offline',
+                    syncErrorMessage: res.message,
+                    toastMessage: `Loaded offline cache for ${cached.playerName}`,
+                });
+                return { ok: true };
+            }
+            return { ok: false, message: res.message };
+        }
+
+        const saveSnapshot = res.save.snapshot;
+        // Detect offline local edits that diverged cleanly before overwriting cache
+        if (
+            cached &&
+            cached.updatedAt > saveSnapshot.updatedAt &&
+            (cached.totalXp !== saveSnapshot.totalXp ||
+                cached.completedObjectives.length !== saveSnapshot.completedObjectives.length)
+        ) {
+            playSfx('ui_click');
+            startAmbience(WORLD_MAPS[cached.currentMap].ambience);
+            set({
+                ...mapSavedToPlayingState(cached),
+                activeCloudCharacterId: characterId,
+                cloudRevision: res.save.revision,
+                syncStatus: 'conflict',
+                pendingConflict: {
+                    characterId,
+                    expectedRevision: res.save.revision,
+                    localSnapshot: cached,
+                    serverSave: res.save,
+                    message:
+                        'Offline browser cache has newer unsynced progress than the server copy.',
+                },
+                toastMessage: 'Save conflict detected — choose local or cloud version',
+            });
+            return { ok: true };
+        }
+
+        writeAccountCacheSave(saveSnapshot, { userId, characterId });
+        playSfx('ui_click');
+        startAmbience(WORLD_MAPS[saveSnapshot.currentMap].ambience);
+        set({
+            ...mapSavedToPlayingState(saveSnapshot),
+            activeCloudCharacterId: characterId,
+            cloudRevision: res.save.revision,
+            syncStatus: 'synced',
+            syncErrorMessage: null,
+            pendingConflict: null,
+            toastMessage: `Welcome back, ${saveSnapshot.playerName}`,
+        });
+        return { ok: true };
+    },
+
+    renameAccountCharacter: async (characterId, displayName) => {
+        const res = await renameCloudCharacter(characterId, displayName);
+        if (!res.ok) return { ok: false, message: res.message };
+        set({
+            cloudCharacters: get().cloudCharacters.map((c) =>
+                c.id === characterId ? res.character : c,
+            ),
+            ...(get().activeCloudCharacterId === characterId
+                ? { playerName: res.character.displayName }
+                : {}),
+        });
+        return { ok: true };
+    },
+
+    deleteAccountCharacter: async (characterId) => {
+        const res = await deleteCloudCharacter(characterId);
+        if (!res.ok) return { ok: false, message: res.message };
+        const remaining = get().cloudCharacters.filter((c) => c.id !== characterId);
+        set({
+            cloudCharacters: remaining,
+            ...(get().activeCloudCharacterId === characterId
+                ? { activeCloudCharacterId: null, savedPreview: null }
+                : {}),
+        });
+        return { ok: true };
+    },
+
+    importGuestProgressToAccount: async (overrideName) => {
+        const guest = get().pendingGuestImportPreview ?? peekGuestLocalSave();
+        if (!guest) {
+            return { ok: false, message: 'No local guest save available to import.' };
+        }
+        const res = await importGuestSaveToCloud(guest, overrideName);
+        if (!res.ok) {
+            return { ok: false, message: res.message };
+        }
+        const userId = get().authUser?.id;
+        if (userId) {
+            writeAccountCacheSave(res.save.snapshot, {
+                userId,
+                characterId: res.characterId,
+            });
+        }
+        // Only clear guest local save AFTER verified PostgreSQL persistence succeeds!
+        clearLocalSave();
+        await get().refreshAuthSession();
+        set({
+            pendingGuestImportPreview: null,
+            guestImportDismissed: true,
+            activeCloudCharacterId: res.characterId,
+            cloudRevision: res.save.revision,
+            syncStatus: 'synced',
+            toastMessage: `Imported "${res.save.snapshot.playerName}" to your account`,
+        });
+        return { ok: true };
+    },
+
+    dismissGuestImportPrompt: () => {
+        set({ pendingGuestImportPreview: null, guestImportDismissed: true });
+    },
+
+    resolveCloudConflict: async (choice) => {
+        const conflict = get().pendingConflict;
+        const userId = get().authUser?.id;
+        if (!conflict || !userId) {
+            return { ok: false, message: 'No active conflict to resolve.' };
+        }
+
+        if (choice === 'use_cloud') {
+            const cloudSnap = conflict.serverSave.snapshot;
+            writeAccountCacheSave(cloudSnap, { userId, characterId: conflict.characterId });
+            set({
+                ...mapSavedToPlayingState(cloudSnap),
+                activeCloudCharacterId: conflict.characterId,
+                cloudRevision: conflict.serverSave.revision,
+                syncStatus: 'synced',
+                pendingConflict: null,
+                syncErrorMessage: null,
+                toastMessage: 'Restored cloud save cleanly',
+            });
+            return { ok: true };
+        }
+
+        // keep_local: push localSnapshot using server's authoritative revision
+        set({ syncStatus: 'syncing' });
+        const pushed = await pushCloudSave(
+            conflict.characterId,
+            conflict.serverSave.revision,
+            conflict.localSnapshot,
+        );
+        if (pushed.status === 'synced') {
+            writeAccountCacheSave(pushed.save.snapshot, {
+                userId,
+                characterId: conflict.characterId,
+            });
+            set({
+                cloudRevision: pushed.save.revision,
+                syncStatus: 'synced',
+                pendingConflict: null,
+                syncErrorMessage: null,
+                savedPreview: pushed.save.snapshot,
+                toastMessage: `Kept local progress cleanly (Rev. ${pushed.save.revision})`,
+            });
+            return { ok: true };
+        }
+        if (pushed.status === 'conflict') {
+            set({
+                syncStatus: 'conflict',
+                pendingConflict: pushed.conflict,
+                syncErrorMessage: pushed.conflict.message,
+            });
+            return { ok: false, message: pushed.conflict.message };
+        }
+        set({
+            syncStatus: pushed.status === 'offline' ? 'offline' : 'error',
+            syncErrorMessage: pushed.message,
+        });
+        return { ok: false, message: pushed.message };
+    },
+
+    retryCloudSync: async () => {
+        await executeCloudSync(get, set);
+    },
+
+    signOutAccount: async () => {
+        if (cloudSyncTimer) {
+            clearTimeout(cloudSyncTimer);
+            cloudSyncTimer = null;
+        }
+        try {
+            const csrfRes = await fetch('/api/auth/csrf');
+            const csrfData = (await csrfRes.json()) as { csrfToken?: string };
+            if (csrfData.csrfToken) {
+                await fetch('/api/auth/signout', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: new URLSearchParams({
+                        csrfToken: csrfData.csrfToken,
+                        json: 'true',
+                    }),
+                });
+            }
+        } catch {
+            // Fall through to resetting local client session view cleanly
+        }
+        stopAmbience();
+        const guestPreview = loadLocalSave();
+        set({
+            screen: 'menu',
+            activeOverlay: 'none',
+            activeDialogue: null,
+            currentDialogueNodeId: null,
+            dialogueOnCompleteCallback: null,
+            interactionPrompt: null,
+            authUser: null,
+            cloudCharacters: [],
+            activeCloudCharacterId: null,
+            cloudRevision: 1,
+            syncStatus: 'local_only',
+            syncErrorMessage: null,
+            pendingConflict: null,
+            pendingGuestImportPreview: null,
+            savedPreview: guestPreview,
+            toastMessage: 'Signed out cleanly',
         });
     },
 
@@ -455,7 +1036,8 @@ export const useGameStore = create<GameState>((set, get) => ({
         stopAmbience();
         if (state.screen === 'playing') {
             const saved = toSavePayload(state);
-            writeLocalSave(saved);
+            writeScopedCache(state, saved);
+            scheduleCloudCheckpointSync(get, set, true);
             set({
                 screen: 'menu',
                 activeOverlay: 'none',
@@ -471,7 +1053,13 @@ export const useGameStore = create<GameState>((set, get) => ({
         set({
             screen: 'menu',
             activeOverlay: 'none',
-            savedPreview: loadLocalSave(),
+            savedPreview:
+                state.authUser && state.activeCloudCharacterId
+                    ? loadAccountCacheSave({
+                          userId: state.authUser.id,
+                          characterId: state.activeCloudCharacterId,
+                      })
+                    : loadLocalSave(),
         });
     },
 
@@ -481,132 +1069,44 @@ export const useGameStore = create<GameState>((set, get) => ({
         playSfx('quest_step');
         startAmbience(WORLD_MAPS.apartment.ambience);
         set({
-            screen: 'playing',
-            savedPreview: initial,
-            characterId: initial.characterId,
-            employeeId: initial.employeeId,
-            playerName: initial.playerName,
-            career: initial.career,
-            rank: initial.rank,
-            level: initial.level,
-            xp: initial.xp,
-            xpToNext: initial.xpToNext,
-            totalXp: initial.totalXp,
-            skillPoints: initial.skillPoints,
-            unlockedSkills: [],
-            unlockedAbilities: [],
-            credits: initial.credits,
-            reputation: { ...initial.reputation, npcRelationships: {} },
-            currentMap: initial.currentMap,
-            playerPosition: { ...initial.playerPosition },
-            discoveredLocations: [...initial.discoveredLocations],
-            questStates: { ...initial.questStates },
-            trackedQuestId: initial.trackedQuestId,
-            completedObjectives: [],
-            completedMissions: [],
-            collectedItems: [...initial.collectedItems],
-            inventory: initial.inventory.map((s) => ({ ...s })),
-            collectedEvidence: [],
-            evidenceConnections: [],
-            investigationNotes: [],
-            rewardTransactions: [],
-            storyProgress: { ...initial.storyProgress },
-            readMessageIds: [],
-            repliedMessageIds: [],
-            knownNpcIds: [],
-            collectedObservations: [],
-            unlockedMissions: [],
-            selectedChoices: [],
-            virtualFileEdits: {},
-            discoveredVirtualFiles: [],
-            terminalHistoryByWorkstation: {},
-            workstationNotes: {},
-            notifications: [],
-            activeWorkstationId: null,
-            lastOpenAppsByWorkstation: {},
-            pythonExercises: {},
-            softwareTools: {},
-            submittedMissions: [],
-            securityIncidents: {},
-            rbacPolicyOverrides: {},
-            firewallRuleOverrides: {},
-            detectionProgress: {},
-            activeOverlay: 'none',
-            activeDialogue: null,
-            currentDialogueNodeId: null,
-            dialogueOnCompleteCallback: null,
-            interactionPrompt: null,
-            isTransitioning: false,
+            ...mapSavedToPlayingState(initial),
+            activeCloudCharacterId: null,
+            syncStatus: 'local_only',
+            pendingConflict: null,
+            syncErrorMessage: null,
             toastMessage: 'Quest Started: A New Beginning',
         });
     },
 
     continueSavedGame: () => {
+        const state = get();
+        if (state.authUser && state.activeCloudCharacterId) {
+            const cached = loadAccountCacheSave({
+                userId: state.authUser.id,
+                characterId: state.activeCloudCharacterId,
+            });
+            if (cached) {
+                playSfx('ui_click');
+                startAmbience(WORLD_MAPS[cached.currentMap].ambience);
+                set({
+                    ...mapSavedToPlayingState(cached),
+                    toastMessage: `Welcome back, ${cached.playerName}`,
+                });
+                return true;
+            }
+            void get().loadAndPlayCloudCharacter(state.activeCloudCharacterId);
+            return true;
+        }
+
         const saved = loadLocalSave();
         if (!saved) return false;
         writeLocalSave(saved);
         playSfx('ui_click');
         startAmbience(WORLD_MAPS[saved.currentMap].ambience);
         set({
-            screen: 'playing',
-            savedPreview: saved,
-            characterId: saved.characterId,
-            employeeId: saved.employeeId || DEFAULT_EMPLOYEE_ID,
-            playerName: saved.playerName,
-            career: saved.career,
-            rank: saved.rank,
-            level: saved.level,
-            xp: saved.xp,
-            xpToNext: saved.xpToNext,
-            totalXp: saved.totalXp,
-            skillPoints: saved.skillPoints,
-            unlockedSkills: [...saved.unlockedSkills],
-            unlockedAbilities: [...saved.unlockedAbilities],
-            credits: saved.credits,
-            reputation: {
-                ...saved.reputation,
-                npcRelationships: { ...saved.reputation.npcRelationships },
-            },
-            currentMap: saved.currentMap,
-            playerPosition: { ...saved.playerPosition },
-            discoveredLocations: [...saved.discoveredLocations],
-            questStates: { ...saved.questStates },
-            trackedQuestId: saved.trackedQuestId,
-            completedObjectives: [...saved.completedObjectives],
-            completedMissions: [...saved.completedMissions],
-            collectedItems: [...saved.collectedItems],
-            inventory: saved.inventory.map((s) => ({ ...s })),
-            collectedEvidence: saved.collectedEvidence.map((e) => ({ ...e })),
-            evidenceConnections: saved.evidenceConnections.map((c) => ({ ...c })),
-            investigationNotes: saved.investigationNotes.map((n) => ({ ...n })),
-            rewardTransactions: saved.rewardTransactions.map((t) => ({ ...t })),
-            storyProgress: { ...saved.storyProgress },
-            readMessageIds: [...saved.readMessageIds],
-            repliedMessageIds: [...saved.repliedMessageIds],
-            knownNpcIds: [...saved.knownNpcIds],
-            collectedObservations: [...saved.collectedObservations],
-            unlockedMissions: [...saved.unlockedMissions],
-            selectedChoices: [...saved.selectedChoices],
-            virtualFileEdits: { ...saved.virtualFileEdits },
-            discoveredVirtualFiles: [...saved.discoveredVirtualFiles],
-            terminalHistoryByWorkstation: { ...saved.terminalHistoryByWorkstation },
-            workstationNotes: { ...saved.workstationNotes },
-            notifications: saved.notifications.map((n) => ({ ...n })),
-            activeWorkstationId: null,
-            lastOpenAppsByWorkstation: { ...saved.lastOpenAppsByWorkstation },
-            pythonExercises: { ...saved.pythonExercises },
-            softwareTools: { ...saved.softwareTools },
-            submittedMissions: [...saved.submittedMissions],
-            securityIncidents: { ...saved.securityIncidents },
-            rbacPolicyOverrides: { ...saved.rbacPolicyOverrides },
-            firewallRuleOverrides: { ...saved.firewallRuleOverrides },
-            detectionProgress: { ...saved.detectionProgress },
-            activeOverlay: 'none',
-            activeDialogue: null,
-            currentDialogueNodeId: null,
-            dialogueOnCompleteCallback: null,
-            interactionPrompt: null,
-            isTransitioning: false,
+            ...mapSavedToPlayingState(saved),
+            activeCloudCharacterId: null,
+            syncStatus: 'local_only',
             toastMessage: `Welcome back, ${saved.playerName}`,
         });
         return true;
@@ -615,8 +1115,9 @@ export const useGameStore = create<GameState>((set, get) => ({
     updatePlayerPosition: (pos, persist = false) => {
         set({ playerPosition: pos });
         if (persist) {
-            const saved = toSavePayload(get());
-            writeLocalSave(saved);
+            const state = get();
+            const saved = toSavePayload(state);
+            writeScopedCache(state, saved);
             set({ savedPreview: saved });
         }
     },
@@ -673,8 +1174,9 @@ export const useGameStore = create<GameState>((set, get) => ({
         }
 
         const saved = toSavePayload(get());
-        writeLocalSave(saved);
+        writeScopedCache(get(), saved);
         set({ savedPreview: saved });
+        scheduleCloudCheckpointSync(get, set);
     },
 
     markWokeUp: () => {
@@ -684,8 +1186,9 @@ export const useGameStore = create<GameState>((set, get) => ({
         set({ storyProgress: nextFlags });
         gameEvents.emit('STORY_FLAG_CHANGED', { flag: 'wokeUp', value: true });
         const saved = toSavePayload(get());
-        writeLocalSave(saved);
+        writeScopedCache(get(), saved);
         set({ savedPreview: saved });
+        scheduleCloudCheckpointSync(get, set);
     },
 
     collectItem: (itemId, quantity = 1) => {
@@ -744,8 +1247,9 @@ export const useGameStore = create<GameState>((set, get) => ({
             toastMessage: `Removed ${ITEMS[itemId]?.name ?? itemId}`,
         });
         const saved = toSavePayload(get());
-        writeLocalSave(saved);
+        writeScopedCache(get(), saved);
         set({ savedPreview: saved });
+        scheduleCloudCheckpointSync(get, set);
         return { removed: true };
     },
 
@@ -777,8 +1281,9 @@ export const useGameStore = create<GameState>((set, get) => ({
         }
 
         const saved = toSavePayload(get());
-        writeLocalSave(saved);
+        writeScopedCache(get(), saved);
         set({ savedPreview: saved });
+        scheduleCloudCheckpointSync(get, set);
     },
 
     completeObjective: (objectiveId) => {
@@ -881,8 +1386,9 @@ export const useGameStore = create<GameState>((set, get) => ({
         });
 
         const saved = toSavePayload(get());
-        writeLocalSave(saved);
+        writeScopedCache(get(), saved);
         set({ savedPreview: saved });
+        scheduleCloudCheckpointSync(get, set);
     },
 
     addObservation: (observationId) => {
@@ -902,8 +1408,9 @@ export const useGameStore = create<GameState>((set, get) => ({
         }
 
         const saved = toSavePayload(get());
-        writeLocalSave(saved);
+        writeScopedCache(get(), saved);
         set({ savedPreview: saved });
+        scheduleCloudCheckpointSync(get, set);
     },
 
     collectEvidence: (evidenceId) => {
@@ -912,6 +1419,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         if (!res.added) return;
 
         const ev = EVIDENCE_CATALOG[evidenceId];
+        playSfx('evidence_found');
         set({
             collectedEvidence: res.records,
             toastMessage: `Evidence Logged: ${ev.title}`,
@@ -928,8 +1436,9 @@ export const useGameStore = create<GameState>((set, get) => ({
         });
 
         const saved = toSavePayload(get());
-        writeLocalSave(saved);
+        writeScopedCache(get(), saved);
         set({ savedPreview: saved });
+        scheduleCloudCheckpointSync(get, set);
     },
 
     connectEvidence: (fromEvidenceId, toEvidenceId, hypothesisNote) => {
@@ -949,8 +1458,9 @@ export const useGameStore = create<GameState>((set, get) => ({
             toastMessage: 'Hypothesis link pinned on Evidence Board',
         });
         const saved = toSavePayload(get());
-        writeLocalSave(saved);
+        writeScopedCache(get(), saved);
         set({ savedPreview: saved });
+        scheduleCloudCheckpointSync(get, set);
         return { added: true };
     },
 
@@ -958,8 +1468,9 @@ export const useGameStore = create<GameState>((set, get) => ({
         const next = removeEvidenceHypothesisConnection(get().evidenceConnections, connectionId);
         set({ evidenceConnections: next });
         const saved = toSavePayload(get());
-        writeLocalSave(saved);
+        writeScopedCache(get(), saved);
         set({ savedPreview: saved });
+        scheduleCloudCheckpointSync(get, set);
     },
 
     addInvestigationNote: (caseId, title, body) => {
@@ -971,8 +1482,9 @@ export const useGameStore = create<GameState>((set, get) => ({
             toastMessage: 'Investigation note saved',
         });
         const saved = toSavePayload(get());
-        writeLocalSave(saved);
+        writeScopedCache(get(), saved);
         set({ savedPreview: saved });
+        scheduleCloudCheckpointSync(get, set);
         return true;
     },
 
@@ -1040,8 +1552,9 @@ export const useGameStore = create<GameState>((set, get) => ({
         }
 
         const saved = toSavePayload(get());
-        writeLocalSave(saved);
+        writeScopedCache(get(), saved);
         set({ savedPreview: saved });
+        scheduleCloudCheckpointSync(get, set);
         return { unlocked: true };
     },
 
@@ -1053,8 +1566,9 @@ export const useGameStore = create<GameState>((set, get) => ({
             toastMessage: `Tracking: ${QUESTS_BY_ID[questId].title}`,
         });
         const saved = toSavePayload(get());
-        writeLocalSave(saved);
+        writeScopedCache(get(), saved);
         set({ savedPreview: saved });
+        scheduleCloudCheckpointSync(get, set);
     },
 
     grantReward: (txId, source, bundle) => {
@@ -1090,6 +1604,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         });
 
         if (res.levelsGained > 0) {
+            playSfx('level_up');
             gameEvents.emit('LEVEL_UP', {
                 previousLevel: res.previousLevel,
                 newLevel: res.newLevel,
@@ -1104,8 +1619,9 @@ export const useGameStore = create<GameState>((set, get) => ({
         }
 
         const saved = toSavePayload(get());
-        writeLocalSave(saved);
+        writeScopedCache(get(), saved);
         set({ savedPreview: saved });
+        scheduleCloudCheckpointSync(get, set);
         return true;
     },
 
@@ -1114,8 +1630,9 @@ export const useGameStore = create<GameState>((set, get) => ({
         if (!WORLD_NPCS[npcId] || state.knownNpcIds.includes(npcId)) return;
         set({ knownNpcIds: [...state.knownNpcIds, npcId] });
         const saved = toSavePayload(get());
-        writeLocalSave(saved);
+        writeScopedCache(get(), saved);
         set({ savedPreview: saved });
+        scheduleCloudCheckpointSync(get, set);
     },
 
     interactWithNpc: (npcId) => {
@@ -1275,8 +1792,9 @@ export const useGameStore = create<GameState>((set, get) => ({
             openApps,
         });
         const saved = toSavePayload(get());
-        writeLocalSave(saved);
+        writeScopedCache(get(), saved);
         set({ savedPreview: saved });
+        scheduleCloudCheckpointSync(get, set);
     },
 
     openVirtualFile: (path, workstationId) => {
@@ -1303,8 +1821,9 @@ export const useGameStore = create<GameState>((set, get) => ({
         });
 
         const saved = toSavePayload(get());
-        writeLocalSave(saved);
+        writeScopedCache(get(), saved);
         set({ savedPreview: saved });
+        scheduleCloudCheckpointSync(get, set);
     },
 
     saveVirtualFileEdit: (path, content, workstationId, quiet = false) => {
@@ -1351,8 +1870,9 @@ export const useGameStore = create<GameState>((set, get) => ({
         gameEvents.emit('VIRTUAL_FILE_SAVED', { path: node.path, workstationId });
 
         const saved = toSavePayload(get());
-        writeLocalSave(saved);
+        writeScopedCache(get(), saved);
         set({ savedPreview: saved });
+        scheduleCloudCheckpointSync(get, set);
     },
 
     resetVirtualFileEdit: (path) => {
@@ -1375,8 +1895,9 @@ export const useGameStore = create<GameState>((set, get) => ({
             toastMessage: 'Restored original starter code',
         });
         const saved = toSavePayload(get());
-        writeLocalSave(saved);
+        writeScopedCache(get(), saved);
         set({ savedPreview: saved });
+        scheduleCloudCheckpointSync(get, set);
     },
 
     recordPythonRunResult: (exerciseId, hadError) => {
@@ -1444,8 +1965,9 @@ export const useGameStore = create<GameState>((set, get) => ({
         }
 
         const saved = toSavePayload(get());
-        writeLocalSave(saved);
+        writeScopedCache(get(), saved);
         set({ savedPreview: saved });
+        scheduleCloudCheckpointSync(get, set);
     },
 
     invalidateExerciseValidation: (filePath, nextCode) => {
@@ -1493,8 +2015,9 @@ export const useGameStore = create<GameState>((set, get) => ({
             },
         });
         const saved = toSavePayload(get());
-        writeLocalSave(saved);
+        writeScopedCache(get(), saved);
         set({ savedPreview: saved });
+        scheduleCloudCheckpointSync(get, set);
     },
 
     submitPythonExercise: (missionId) => {
@@ -1622,6 +2145,21 @@ export const useGameStore = create<GameState>((set, get) => ({
             });
         }
 
+        if (missionId === 'py_003') {
+            set({
+                storyProgress: {
+                    ...get().storyProgress,
+                    completedAlphaCampaign: true,
+                },
+            });
+            get().pushNotification({
+                dedupeKey: 'alpha_cliffhanger_n',
+                category: 'message',
+                title: 'Encrypted Transmission from N',
+                body: 'Convergence detected across 2029-04-17 Building B logs. Open Alpha Debrief or Messages.',
+            });
+        }
+
         playSfx('pickup');
         if (toolDef) {
             gameEvents.emit('TOOL_UNLOCKED', { toolId: toolDef.toolId, itemId: toolDef.itemId });
@@ -1639,8 +2177,9 @@ export const useGameStore = create<GameState>((set, get) => ({
         set({ toastMessage: `${ex.code} Submitted • +${ex.rewards.xp ?? 0} XP` });
 
         const saved = toSavePayload(get());
-        writeLocalSave(saved);
+        writeScopedCache(get(), saved);
         set({ savedPreview: saved });
+        scheduleCloudCheckpointSync(get, set, missionId === 'py_003');
 
         return {
             submitted: true,
@@ -1662,8 +2201,9 @@ export const useGameStore = create<GameState>((set, get) => ({
             },
         });
         const saved = toSavePayload(get());
-        writeLocalSave(saved);
+        writeScopedCache(get(), saved);
         set({ savedPreview: saved });
+        scheduleCloudCheckpointSync(get, set);
     },
 
     saveTimelineAnnotation: (incidentId, eventId, note) => {
@@ -1705,8 +2245,9 @@ export const useGameStore = create<GameState>((set, get) => ({
             toastMessage: 'Timeline annotation saved',
         });
         const saved = toSavePayload(get());
-        writeLocalSave(saved);
+        writeScopedCache(get(), saved);
         set({ savedPreview: saved });
+        scheduleCloudCheckpointSync(get, set);
     },
 
     validateIncidentDeduction: (
@@ -1803,8 +2344,9 @@ export const useGameStore = create<GameState>((set, get) => ({
         });
 
         const saved = toSavePayload(get());
-        writeLocalSave(saved);
+        writeScopedCache(get(), saved);
         set({ savedPreview: saved });
+        scheduleCloudCheckpointSync(get, set);
         return result;
     },
 
@@ -1816,8 +2358,9 @@ export const useGameStore = create<GameState>((set, get) => ({
         };
         set({ rbacPolicyOverrides: nextOverrides });
         const saved = toSavePayload(get());
-        writeLocalSave(saved);
+        writeScopedCache(get(), saved);
         set({ savedPreview: saved });
+        scheduleCloudCheckpointSync(get, set);
     },
 
     verifySec002RegressionTests: () => {
@@ -1875,8 +2418,9 @@ export const useGameStore = create<GameState>((set, get) => ({
         }
 
         const saved = toSavePayload(get());
-        writeLocalSave(saved);
+        writeScopedCache(get(), saved);
         set({ savedPreview: saved });
+        scheduleCloudCheckpointSync(get, set);
         return regResult;
     },
 
@@ -1889,8 +2433,9 @@ export const useGameStore = create<GameState>((set, get) => ({
             },
         });
         const saved = toSavePayload(get());
-        writeLocalSave(saved);
+        writeScopedCache(get(), saved);
         set({ savedPreview: saved });
+        scheduleCloudCheckpointSync(get, set);
     },
 
     verifySec003Segmentation: () => {
@@ -1942,8 +2487,9 @@ export const useGameStore = create<GameState>((set, get) => ({
         }
 
         const saved = toSavePayload(get());
-        writeLocalSave(saved);
+        writeScopedCache(get(), saved);
         set({ savedPreview: saved });
+        scheduleCloudCheckpointSync(get, set);
         return simResult;
     },
 
@@ -1964,8 +2510,9 @@ export const useGameStore = create<GameState>((set, get) => ({
         });
         if (result.passed) playSfx('quest_step');
         const saved = toSavePayload(get());
-        writeLocalSave(saved);
+        writeScopedCache(get(), saved);
         set({ savedPreview: saved });
+        scheduleCloudCheckpointSync(get, set);
     },
 
     unlockSecurityHint: (incidentId, level) => {
@@ -1998,8 +2545,9 @@ export const useGameStore = create<GameState>((set, get) => ({
             },
         });
         const saved = toSavePayload(get());
-        writeLocalSave(saved);
+        writeScopedCache(get(), saved);
         set({ savedPreview: saved });
+        scheduleCloudCheckpointSync(get, set);
     },
 
     submitSecurityIncidentReport: (incidentId, reportDraft) => {
@@ -2106,6 +2654,21 @@ export const useGameStore = create<GameState>((set, get) => ({
             });
         }
 
+        if (spec.missionId === 'sec_003') {
+            set({
+                storyProgress: {
+                    ...get().storyProgress,
+                    completedAlphaCampaign: true,
+                },
+            });
+            get().pushNotification({
+                dedupeKey: 'alpha_cliffhanger_n',
+                category: 'message',
+                title: 'Encrypted Transmission from N',
+                body: 'Convergence detected across 2029-04-17 Building B logs. Open Alpha Debrief or Messages.',
+            });
+        }
+
         playSfx('pickup');
         if (toolDef) {
             gameEvents.emit('TOOL_UNLOCKED', { toolId: toolDef.toolId, itemId: toolDef.itemId });
@@ -2124,8 +2687,9 @@ export const useGameStore = create<GameState>((set, get) => ({
         set({ toastMessage: `${spec.code} Submitted • +${spec.rewards.xp ?? 0} XP` });
 
         const saved = toSavePayload(get());
-        writeLocalSave(saved);
+        writeScopedCache(get(), saved);
         set({ savedPreview: saved });
+        scheduleCloudCheckpointSync(get, set, spec.missionId === 'sec_003');
 
         return {
             submitted: true,
@@ -2147,8 +2711,9 @@ export const useGameStore = create<GameState>((set, get) => ({
         });
         gameEvents.emit('TERMINAL_COMMAND_EXECUTED', { workstationId, command: trimmed });
         const saved = toSavePayload(get());
-        writeLocalSave(saved);
+        writeScopedCache(get(), saved);
         set({ savedPreview: saved });
+        scheduleCloudCheckpointSync(get, set);
     },
 
     replyToTraceOsMessage: (_messageId, replyOpt) => {
@@ -2168,8 +2733,9 @@ export const useGameStore = create<GameState>((set, get) => ({
         }
         playSfx('dialogue_blip');
         const saved = toSavePayload(get());
-        writeLocalSave(saved);
+        writeScopedCache(get(), saved);
         set({ savedPreview: saved });
+        scheduleCloudCheckpointSync(get, set);
     },
 
     saveWorkstationNote: (key, content) => {
@@ -2181,8 +2747,9 @@ export const useGameStore = create<GameState>((set, get) => ({
             toastMessage: 'Analyst note saved',
         });
         const saved = toSavePayload(get());
-        writeLocalSave(saved);
+        writeScopedCache(get(), saved);
         set({ savedPreview: saved });
+        scheduleCloudCheckpointSync(get, set);
     },
 
     pushNotification: (notif) => {
@@ -2205,8 +2772,9 @@ export const useGameStore = create<GameState>((set, get) => ({
             notifications: get().notifications.map((n) => ({ ...n, read: true })),
         });
         const saved = toSavePayload(get());
-        writeLocalSave(saved);
+        writeScopedCache(get(), saved);
         set({ savedPreview: saved });
+        scheduleCloudCheckpointSync(get, set);
     },
 
     applyEffects: (effects) => {
@@ -2290,8 +2858,9 @@ export const useGameStore = create<GameState>((set, get) => ({
         }
 
         const saved = toSavePayload(get());
-        writeLocalSave(saved);
+        writeScopedCache(get(), saved);
         set({ savedPreview: saved });
+        scheduleCloudCheckpointSync(get, set);
     },
 
     startDialogue: (sequence, onComplete) => {
@@ -2381,6 +2950,11 @@ export const useGameStore = create<GameState>((set, get) => ({
     setOverlay: (overlay) => {
         playSfx('ui_click');
         set({ activeOverlay: overlay });
+        if (overlay === 'settings' && get().screen === 'playing') {
+            const saved = toSavePayload(get());
+            writeScopedCache(get(), saved);
+            scheduleCloudCheckpointSync(get, set, true);
+        }
     },
 
     toggleOverlay: (overlay) => {
@@ -2394,7 +2968,13 @@ export const useGameStore = create<GameState>((set, get) => ({
             return;
         }
         playSfx('ui_click');
-        set({ activeOverlay: current === overlay ? 'none' : overlay });
+        const nextOverlay = current === overlay ? 'none' : overlay;
+        set({ activeOverlay: nextOverlay });
+        if (nextOverlay === 'settings' && get().screen === 'playing') {
+            const saved = toSavePayload(get());
+            writeScopedCache(get(), saved);
+            scheduleCloudCheckpointSync(get, set, true);
+        }
     },
 
     closeOverlay: () => {
@@ -2435,14 +3015,25 @@ export const useGameStore = create<GameState>((set, get) => ({
         writeSettings(next);
         set({ settings: next });
         syncAmbienceSettings();
+        if (get().authUser) {
+            void syncPreferencesToCloud(next);
+        }
     },
 
     saveNow: () => {
-        const saved = toSavePayload(get());
-        const ok = writeLocalSave(saved);
+        const state = get();
+        const saved = toSavePayload(state);
+        const ok = writeScopedCache(state, saved);
         if (ok) {
             playSfx('ui_click');
-            set({ savedPreview: saved, toastMessage: 'Progress saved locally' });
+            set({
+                savedPreview: saved,
+                toastMessage:
+                    state.authUser && state.activeCloudCharacterId
+                        ? 'Synchronizing save to cloud...'
+                        : 'Progress saved locally',
+            });
+            scheduleCloudCheckpointSync(get, set, true);
         }
         return ok;
     },

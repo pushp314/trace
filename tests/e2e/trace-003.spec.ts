@@ -2,8 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { expect, test } from '@playwright/test';
 
-const SCREENSHOT_DIR =
-    '/Users/pushp/.gemini/antigravity/brain/d5e3a0f2-7a62-40c7-82e1-c0a65f12ccfe/scratch/screenshots_trace003';
+const SCREENSHOT_DIR = path.join(process.cwd(), 'test-results', 'screenshots', 'trace-003');
 
 test.describe('TRACE-003 Progression, Quest Journal, Skills, Inventory & Evidence Board', () => {
     test('RPG UI overlays, skill unlock, inventory inspection, quest tracking, evidence hypotheses & persistence', async ({

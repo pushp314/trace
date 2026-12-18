@@ -15,30 +15,39 @@ Development follows strict milestone-by-milestone execution. Each milestone is i
 | **TRACE-004: TRACE OS, Interactive Workstations & Virtual Apps** | `WorkstationManager` (`APT-4B`, `ENG-B2`, `SOC-A2`), `WindowManager` + Desktop Shell, `VirtualFileSystem` + File Explorer, Messages w/ threads & replies, Work Portal, simulated `TerminalRegistry`, Monaco **Code Studio**, **Security Center**, Evidence, Knowledge Base (14 articles), Settings, Notification Center, Save v4 | **Completed** |
 | **TRACE-005: Python Runtime, Engineering Missions & Software Equipment** | Isolated browser Pyodide runtime (`pyodide@314.0.8`), opaque sandbox iframe + CSP + Module Worker, `PythonExecutionController`, behavioural test runner, **Code Studio** execution/errors/mentor hints, **Toolbox** app, `PY-001`, `PY-002`, `PY-003`, Work Portal submission, MIRROR storyline reveals, expanded Python KB, Save v5 | **Completed** |
 | **TRACE-006: Cybersecurity Career & Digital Investigation Engine** | `SecuritySimulationEngine`, `DeductionEngine`, `IncidentManager`, multi-tab **Security Center** (Logs/Timeline/Deduction/RBAC Regression/Detection Lab/Incident Reports), **Network Lab**, career-aware **Toolbox**, **Digital Forensics Lab** (`forensics_lab`), `SEC-001`/`SEC-002`/`SEC-003`, MIRROR-WATCH/MIRR-ACL-BYPASS/ARCHIVE-MIRR-02 reveals, Save v6 | **Completed** |
-| **TRACE-007+: Persistence, Auth, R2 & Production Packaging** | PostgreSQL + Prisma ORM, Auth.js session ownership, Cloudflare R2 media pipeline, Docker + Nginx | **Planned (Next Milestones)** |
+| **TRACE-007: Database, Authentication, Cloud Saves & Media Infrastructure** | PostgreSQL + Prisma ORM, Auth.js v5 database sessions + optional GitHub/Google OAuth, 3-character profiles, cloud checkpoint sync, optimistic concurrency conflict resolution, guest migration, `AccountProfileModal` / HUD status, Cloudflare R2 asset sync script | **Completed** |
+| **TRACE-008: Game Polish, QA & Production Release (`v1.0 Alpha`)** | Story convergence & Project MIRROR cliffhanger debrief, contact shadows & zone ambience tinting, lazy-loaded TRACE OS/UI chunks, structured redacting logger & `/api/health` readiness, Docker/Compose + Nginx + GitHub Actions CI + PostgreSQL backup/restore verification, responsive layout & 13 release screenshots | **Completed (v1.0 Alpha)** |
 
 ---
 
-## Planned Milestone Sequence (Subject to Product Owner Direction)
+## Milestone Sequence & Future Act II Roadmap
 
-> Note: Future milestones will be started only when explicitly requested.
+> Note: Post-Alpha Chapter 2 & VPS production deployment require explicit Product Owner approval.
 
 1. **TRACE-001 — First Playable Environment** *(Completed)*
    - App Router, Tailwind CSS, strict TS, ESLint, Prettier, Vitest, Playwright.
    - Normalized pixel-art assets + manifest, `MenuBackdropScene`, `ApartmentScene` (`24×18`), player controller, NPC dialogue, TRACE OS Messages, compact HUD, and local guest save persistence.
 
-2. **TRACE-002 — Nova City Exterior & Acme Labs Lobby**
-   - Transition from Apartment 4B to Nova City streetcar / Acme Labs lobby and departments.
-   - Meet Adrian Cole, Maya Chen, Elena Ward, and Marcus Vale; Howler.js audio integration.
+2. **TRACE-002 — World Exploration, NPCs & Story Engine** *(Completed)*
+   - 5 interconnected maps (`WorldManager` / `WorldScene`), 11 NPCs, `DialogueEngine`, 12-objective opening quest, Journal World Map, and Save v2.
 
-3. **TRACE-003 — Python Gameplay (Monaco + Isolated Pyodide)**
-   - Code Studio app with Monaco Editor and isolated browser-side Pyodide execution sandbox (network-restricted, isolated from app storage/auth, deterministic test runner, timeout, cancellation).
+3. **TRACE-003 — Career Progression, Quest Engine, Inventory & Evidence** *(Completed)*
+   - `ProgressionEngine`, `QuestEngine`, `SkillTreeEngine`, `InventoryEngine`, `EvidenceEngine`, idempotent `RewardEngine`, and Save v3.
 
-4. **TRACE-006 — Cybersecurity Career & Digital Investigation Engine** *(Completed)*
-   - Deterministic `SecuritySimulationEngine`, `DeductionEngine`, `IncidentManager`, `SecurityCenterApp`, `NetworkLabApp`, Digital Forensics Lab (`forensics_lab`), `SEC-001`/`SEC-002`/`SEC-003`, and Save v6.
+4. **TRACE-004 — TRACE OS, Interactive Workstations & Virtual Applications** *(Completed)*
+   - `WorkstationManager`, `WindowManager`, `VirtualFileSystem`, Messages, Work Portal, Terminal, Monaco Code Studio, Security Center, KB, and Save v4.
 
-5. **TRACE-005 — Persistence, Auth & Asset Pipeline**
-   - PostgreSQL + Prisma schema, Auth.js session authorization, and Cloudflare R2 Standard media resolution.
+5. **TRACE-005 — Python Runtime, Engineering Missions & Software Equipment** *(Completed)*
+   - Isolated browser Pyodide runtime (`sandboxHtml.ts`), behavioural test runner, **Code Studio** grading, **Toolbox**, `PY-001`..`PY-003`, and Save v5.
 
-6. **TRACE-006 — Storyline Chapters, Project MIRROR & Production Hardening**
-   - Branching investigation arcs around Project MIRROR, N, and The Archivist; Docker + Nginx deployment packaging.
+6. **TRACE-006 — Cybersecurity Career & Digital Investigation Engine** *(Completed)*
+   - Deterministic `SecuritySimulationEngine`, `DeductionEngine`, `IncidentManager`, `SecurityCenterApp`, `NetworkLabApp`, Digital Forensics Lab (`forensics_lab`), `SEC-001`..`SEC-003`, and Save v6.
+
+7. **TRACE-007 — Database, Authentication, Cloud Saves & Media Infrastructure** *(Completed)*
+   - PostgreSQL + Prisma ORM, Auth.js session ownership, multi-character profiles, cloud save sync & conflict resolution, guest migration, and Cloudflare R2 asset pipeline.
+
+8. **TRACE-008 — Game Polish, QA & Production Release (`v1.0 Alpha`)** *(Completed)*
+   - Visual/audio/story polish (`ChapterCompleteModal`, N cliffhanger convergence, contact shadows & atmosphere grading), lazy-loaded TRACE OS components, observability/healthchecks, Docker + Compose + Nginx + GitHub Actions CI packaging, and PostgreSQL backup/restore verification.
+
+9. **Post-Alpha / Act II (`Planned Future Expansion`)**
+   - Unmasking Sublevel `MIRR-0X` & **The Archivist**, additional Nova City districts & Café interior, Howler.js streaming music tracks, and live VPS deployment upon approval.

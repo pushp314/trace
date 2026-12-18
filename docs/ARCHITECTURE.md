@@ -1,8 +1,8 @@
 # TRACE — Technical Architecture
 
-## 1. Current Implementation Status (`TRACE-006`)
+## 1. Current Implementation Status (`TRACE-008 / v1.0 Alpha`)
 
-TRACE runs on **Next.js 15 App Router** (`next@15.3.1`, `react@19.0.0`, `phaser@4.0.0`, `typescript@^5` strict mode, Tailwind CSS v4, Zustand v5, `@monaco-editor/react` + `monaco-editor`, `pyodide`):
+TRACE runs on **Next.js 15 App Router** (`next@15.5.31`, `react@19.0.0`, `phaser@4.0.0`, `typescript@^5` strict mode, Tailwind CSS v4, Zustand v5, Prisma ORM v6 + PostgreSQL, Auth.js v5, Zod, `@aws-sdk/client-s3`, `@monaco-editor/react` + `monaco-editor`, `pyodide`):
 
 - **App Router Pages & Build Isolation**:
   - [src/app/page.tsx](../src/app/page.tsx), [src/app/credits/page.tsx](../src/app/credits/page.tsx), [src/app/layout.tsx](../src/app/layout.tsx), [src/app/globals.css](../src/app/globals.css).
@@ -17,15 +17,17 @@ TRACE runs on **Next.js 15 App Router** (`next@15.3.1`, `react@19.0.0`, `phaser@
   - **Application Registry & Authoring** ([appRegistry.ts](../src/features/trace-os/registry/appRegistry.ts)): Add a new app by defining a `TraceOsAppDefinition` entry in `TRACE_OS_APPS`, assigning permitted `WorkstationId`s, and registering its React body inside `renderAppContent()` in [TraceOsDesktop.tsx](../src/features/trace-os/desktop/TraceOsDesktop.tsx).
   - **Window Lifecycle** ([WindowManager.ts](../src/features/trace-os/windows/WindowManager.ts), [useTraceOsStore.ts](../src/features/trace-os/stores/useTraceOsStore.ts), [WindowFrame.tsx](../src/features/trace-os/components/WindowFrame.tsx)): Ephemeral window state (drag, resize, focus z-index, minimize, maximize, viewport clamping, singleton reuse) lives strictly in `useTraceOsStore`, isolated from persistent progression state. Pressing `Escape` closes popovers, then the top focused window, before exiting the workstation cleanly.
   - **Virtual Filesystem & Simulated Terminal** ([VirtualFileSystem.ts](../src/features/trace-os/filesystem/VirtualFileSystem.ts), [TerminalRegistry.ts](../src/features/trace-os/terminal/TerminalRegistry.ts)): POSIX path normalization blocks traversal above `/home`; virtual file edits override read/write files locally in `virtualFileEdits`; Terminal executes strictly deterministic commands (`help`, `clear`, `pwd`, `ls`, `cd`, `cat`, `whoami`, `date`, `history`, `echo`) and refuses host/external commands.
-- **State & Versioned Persistence (`src/stores/`, `src/lib/`)**:
-  - [src/stores/gameStore.ts](../src/stores/gameStore.ts) — Single authoritative Zustand progression, quest, evidence, inventory, Python exercise, security incident, RBAC/firewall policy, detection, reward, notification, and virtual workspace store connected via typed [gameEvents.ts](../src/lib/events/gameEvents.ts).
-  - [src/lib/save/localSave.ts](../src/lib/save/localSave.ts) — Schema-validated `trace_save_v6` with automatic non-destructive migration from `v1`, `v2`, `v3`, `v4`, and `v5`.
+- **Backend, Auth & Persistence (`prisma/`, `src/server/`, `src/app/api/`, `src/stores/`, `src/lib/`)**:
+  - [prisma/schema.prisma](../prisma/schema.prisma) — PostgreSQL schema (`User`, Auth.js `Account`/`Session`/`VerificationToken`, `Character` with 3-per-account cap, `GameSave` JSONB snapshots w/ revision tracking, `PlayerPreferences`).
+  - [src/auth.ts](../src/auth.ts) & [src/server/auth/session.ts](../src/server/auth/session.ts) — Auth.js v5 + `@auth/prisma-adapter` database sessions, optional GitHub/Google OAuth, and `requireAuthenticatedUser()` ownership enforcement.
+  - [src/lib/validation/saveValidation.ts](../src/lib/validation/saveValidation.ts) — Strict Zod save snapshot validation (`256 KB` cap, `32 KB` code cap, world boundary & enum checks), bounded HTTP body parsing, and rate limiting.
+  - [src/stores/gameStore.ts](../src/stores/gameStore.ts) & [src/lib/save/cloudSaveClient.ts](../src/lib/save/cloudSaveClient.ts) — Debounced checkpoint sync (`never` per movement frame), optimistic concurrency conflict resolution (`409 SAVE_CONFLICT`), account-scoped local cache (`trace_save_v6_acct_<userId>_<charId>`), and guest-to-account import (`v1`–`v6`). See [DATABASE.md](./DATABASE.md), [AUTHENTICATION.md](./AUTHENTICATION.md), [CLOUD_SAVES.md](./CLOUD_SAVES.md), and [R2_SETUP.md](./R2_SETUP.md).
 
 ---
 
 ## 2. Target Technology Stack (Full Roadmap)
 
-| Layer | Technology | Status in TRACE-006 |
+| Layer | Technology | Status in TRACE-007 |
 |---|---|---|
 | App Framework | Next.js App Router + TypeScript (`strict: true`) | **Implemented** |
 | Styling & UI | Tailwind CSS + shadcn/ui patterns + Lucide icons | **Implemented** |
@@ -34,10 +36,10 @@ TRACE runs on **Next.js 15 App Router** (`next@15.3.1`, `react@19.0.0`, `phaser@
 | Audio | WebAudio synth ambience & SFX (Howler.js later) | **Implemented** |
 | Code Editor & Python | Monaco Editor (`CodeStudioApp`) + Isolated Pyodide Sandbox | **Implemented (`PY-001`..`PY-003` + `ToolboxApp`)** |
 | Security Simulation | `SecuritySimulationEngine`, `DeductionEngine`, `SecurityCenterApp`, `NetworkLabApp` | **Implemented (`SEC-001`..`SEC-003` + `ToolboxApp`)** |
-| Database & Auth | PostgreSQL + Prisma ORM + Auth.js | *Planned (future milestone)* |
-| Media Storage | Local `public/assets` + Cloudflare R2 resolver | **Local Resolver Implemented** |
-| Testing | Vitest + Playwright | **Implemented (48 unit tests + E2E suites)** |
-| Deployment | Docker + Nginx + GitHub | *Planned (future milestone)* |
+| Database & Auth | PostgreSQL + Prisma ORM + Auth.js v5 (`PrismaAdapter`) | **Implemented (`trace_dev` local DB + API routes)** |
+| Media Storage | Local `public/assets` + Cloudflare R2 (`@aws-sdk/client-s3`) | **Implemented (`upload-r2.mjs` + `resolveAssetUrl`)** |
+| Testing | Vitest + Playwright | **Implemented (53 unit/DB tests + 11 E2E specs)** |
+| Deployment | Docker + Nginx + GitHub Actions CI | **Packaged (`Dockerfile`, `docker-compose.prod.yml`, `nginx/trace.conf`, `.github/workflows/ci.yml`)** |
 
 ---
 
@@ -60,11 +62,10 @@ TRACE runs on **Next.js 15 App Router** (`next@15.3.1`, `react@19.0.0`, `phaser@
 - Security gameplay operates exclusively against fictional, deterministic models (synthetic logs, RBAC ownership rules, Detection tuning datasets, and Network Lab firewall policies)—never scanning external targets or exposing exploitable production services. See [SECURITY_SIMULATIONS.md](./SECURITY_SIMULATIONS.md) and [DEDUCTION_ENGINE.md](./DEDUCTION_ENGINE.md).
 
 ### AD-005: Persistence & Authorization Model
-- **TRACE-001..006**: Local guest saves in `localStorage` (`trace_save_v6`, migrating seamlessly from `v1`..`v5`) with strict runtime validation (`isValidSaveData`), validated Python exercise snapshots, unlocked software tools, security incident progress, RBAC/firewall rule overrides, mentor hint progress, and `RewardEngine` idempotent `rewardTransactions`.
-- **Future Milestones**: PostgreSQL + Prisma + Auth.js with server-side session ownership checks on all private save operations.
+- **TRACE-001..007**: Guest saves persist cleanly in `localStorage` (`trace_save_v6`, migrating from `v1`..`v5`). Authenticated users persist multi-character profiles (max 3) and `JSONB` `GameSave` snapshots in PostgreSQL with monotonic revision concurrency, strict `zod` validation, rate/payload guards, server-derived session ownership (`requireAuthenticatedUser()`), and account-scoped local browser caching.
 
 ### AD-006: Unified Asset Resolver (Local + Cloudflare R2)
-- [src/lib/assets/manifest.ts](../src/lib/assets/manifest.ts) resolves assets from `public/assets/...` in development and supports `NEXT_PUBLIC_ASSET_BASE_URL` for CDN/R2 public media delivery without exposing any secret credentials in browser bundles.
+- [src/lib/assets/manifest.ts](../src/lib/assets/manifest.ts) resolves assets from `public/assets/...` in development, supports credential-free `NEXT_PUBLIC_ASSET_BASE_URL` for CDN/R2 delivery, strictly keeps `/pyodide/` same-origin, and pairs with `scripts/upload-r2.mjs` (`--dry-run` / `--execute`, SHA-256 content hashes, versioned keys, no remote deletions).
 
 ### AD-007: TRACE OS Extension & Content Authoring
 - **Add a Workstation**: Register a `WorkstationDefinition` in [WorkstationManager.ts](../src/game/systems/WorkstationManager.ts).

@@ -30,6 +30,7 @@ import type {
 } from '@/types/game';
 
 export const SAVE_STORAGE_KEY = 'trace_save_v6';
+export const ACCOUNT_SAVE_KEY_PREFIX = 'trace_save_v6_acct_';
 export const V5_SAVE_STORAGE_KEY = 'trace_save_v5';
 export const V4_SAVE_STORAGE_KEY = 'trace_save_v4';
 export const V3_SAVE_STORAGE_KEY = 'trace_save_v3';
@@ -49,6 +50,7 @@ export const DEFAULT_SETTINGS: GameSettings = {
     sfxVolume: 0.5,
     musicVolume: 0.4,
     ambienceEnabled: true,
+    voiceNarrationEnabled: true,
     textSpeed: 'normal',
     typewriterEnabled: true,
     reducedMotion: false,
@@ -739,6 +741,71 @@ export function migrateSaveData(raw: unknown): SaveGameData | null {
     return null;
 }
 
+export interface AccountSaveScope {
+    userId: string;
+    characterId: string;
+}
+
+export function getAccountCacheKey(scope: AccountSaveScope): string {
+    return `${ACCOUNT_SAVE_KEY_PREFIX}${scope.userId}_${scope.characterId}`;
+}
+
+export function loadAccountCacheSave(
+    scope: AccountSaveScope,
+    storage?: Pick<Storage, 'getItem'>,
+): SaveGameData | null {
+    const targetStorage =
+        storage ?? (typeof window !== 'undefined' ? window.localStorage : undefined);
+    if (!targetStorage) return null;
+    try {
+        const raw = targetStorage.getItem(getAccountCacheKey(scope));
+        if (!raw) return null;
+        return migrateSaveData(JSON.parse(raw) as unknown);
+    } catch {
+        return null;
+    }
+}
+
+export function writeAccountCacheSave(
+    save: SaveGameData,
+    scope: AccountSaveScope,
+    storage?: Pick<Storage, 'setItem'>,
+): boolean {
+    const targetStorage =
+        storage ?? (typeof window !== 'undefined' ? window.localStorage : undefined);
+    if (!targetStorage) return false;
+    try {
+        const payload: SaveGameData = {
+            ...save,
+            characterId: scope.characterId,
+            version: 6,
+            updatedAt: new Date().toISOString(),
+        };
+        targetStorage.setItem(getAccountCacheKey(scope), JSON.stringify(payload));
+        return true;
+    } catch {
+        return false;
+    }
+}
+
+export function clearAccountCacheSave(
+    scope: AccountSaveScope,
+    storage?: Pick<Storage, 'removeItem'>,
+): void {
+    const targetStorage =
+        storage ?? (typeof window !== 'undefined' ? window.localStorage : undefined);
+    if (!targetStorage) return;
+    try {
+        targetStorage.removeItem(getAccountCacheKey(scope));
+    } catch {
+        // Ignore storage errors
+    }
+}
+
+export function peekGuestLocalSave(storage?: Pick<Storage, 'getItem'>): SaveGameData | null {
+    return loadLocalSave(storage);
+}
+
 export function loadLocalSave(storage?: Pick<Storage, 'getItem'>): SaveGameData | null {
     const targetStorage =
         storage ?? (typeof window !== 'undefined' ? window.localStorage : undefined);
@@ -831,6 +898,10 @@ export function loadSettings(storage?: Pick<Storage, 'getItem'>): GameSettings {
                     : 0.4,
             ambienceEnabled:
                 typeof parsed.ambienceEnabled === 'boolean' ? parsed.ambienceEnabled : true,
+            voiceNarrationEnabled:
+                typeof parsed.voiceNarrationEnabled === 'boolean'
+                    ? parsed.voiceNarrationEnabled
+                    : true,
             textSpeed: parsed.textSpeed === 'fast' ? 'fast' : 'normal',
             typewriterEnabled:
                 typeof parsed.typewriterEnabled === 'boolean' ? parsed.typewriterEnabled : true,

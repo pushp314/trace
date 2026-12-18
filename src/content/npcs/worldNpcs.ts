@@ -53,6 +53,10 @@ export const WORLD_NPCS: Record<string, NpcDefinition> = {
         defaultDialogueId: 'marcus_lobby_greeting',
         conditionalDialogues: [
             {
+                condition: { requiredFlags: ['completedAlphaCampaign'] },
+                dialogueId: 'marcus_alpha_cliffhanger',
+            },
+            {
                 condition: { requiredFlags: ['metMarcusVale'] },
                 dialogueId: 'marcus_lobby_follow_up',
             },

@@ -15,6 +15,8 @@ TRACE is a single-player, browser-based, story-driven technological investigatio
 - `TRACE-004 — TRACE OS, Interactive Workstations and Virtual Applications` (`v0.4.0`)
 - `TRACE-005 — Python Runtime, Engineering Missions and Software Equipment` (`v0.5.0`)
 - `TRACE-006 — Cybersecurity Career and Digital Investigation Engine` (`v0.6.0`)
+- `TRACE-007 — Database, Authentication, Cloud Saves and Media Infrastructure` (`v0.7.0`)
+- `TRACE-008 — Game Polish, Quality Assurance and Production Release` (`v1.0.0-alpha` / **TRACE v1.0 Alpha**)
 
 Implemented across milestones:
 - **Next.js App Router + Phaser 4 (`384×216` logical viewport)**: Nearest-neighbor pixel rendering, responsive integer scaling, clean route teardown, isolated `.next-dev` vs `.next` builds, and audio-context safety.
@@ -26,7 +28,7 @@ Implemented across milestones:
   - `WorkstationManager` for Personal Laptop (`APT-4B-PERSONAL`), Engineering Workstation (`ACME-ENG-B2`), and Security & Forensics Workstation (`ACME-SOC-A2`).
   - `WindowManager` & `TraceOsDesktop` with Launcher, Taskbar, draggable/resizable/minimizable/maximizable windows, responsive mobile maximization, and Notification Center.
   - Virtual Applications: **Messages**, **File Explorer** (`VirtualFileSystem` with POSIX path normalization & CSV/JSON/MD/PY/LOG previews), **Work Portal** (synced with `QuestEngine` and live automated Python/Security submission gating), **Terminal** (safe simulated CLI commands), **Code Studio** (Monaco Editor + isolated browser Pyodide Python execution, behavioural test runner, traceback diagnosis, and progressive 5-stage mentor guidance), **Toolbox** (career-aware runner executing unlocked Python & Security tools against synthetic datasets), **Security Center** (multi-tab deterministic SOC workbench: Triage & Logs filters, Chronological Timeline w/ annotations, `DeductionEngine` Hypothesis Board, `SEC-002` RBAC Policy + 4-case Regression Suite, Detection Engineering TP/FP/FN Lab, Structured Incident Reports, and progressive Elena Ward mentor hints), **Network Lab** (interactive internal trust-boundary diagram & firewall `ALLOW`/`DENY` segmentation simulation for `SEC-003`), **Evidence**, **Knowledge Base** (28 Python & Cybersecurity articles), **Journal Summary**, and **Settings**.
-  - Versioned `localStorage` guest persistence (`trace_save_v6`) with automatic migration from `v1`, `v2`, `v3`, `v4`, and `v5`.
+  - **Persistence & Cloud Synchronization**: Versioned `localStorage` guest saves (`trace_save_v6`, migrating seamlessly from `v1`–`v5`), **PostgreSQL + Prisma ORM** backend (`User`, Auth.js `Account`/`Session`, `Character` up to 3/account, `GameSave` JSONB snapshots with monotonic `revision` optimistic concurrency, `PlayerPreferences`), **Auth.js v5** optional GitHub/Google OAuth + database sessions, safe guest-to-cloud migration preview, conflict resolver, account-scoped cache isolation, and S3-compatible **Cloudflare R2** asset sync (`scripts/upload-r2.mjs`).
 
 ---
 
@@ -35,8 +37,10 @@ Implemented across milestones:
 From inside `trace/`:
 
 ```bash
+cp .env.example .env   # Configure DATABASE_URL, AUTH_SECRET, and optional OAuth/R2 vars
 npm install
-npm run dev        # Starts Next.js dev server at http://localhost:8080 (uses .next-dev/)
+npm run db:migrate     # Apply PostgreSQL Prisma migrations
+npm run dev            # Starts Next.js dev server at http://localhost:8080 (uses .next-dev/)
 ```
 
 Production build & run:
@@ -52,8 +56,9 @@ Quality checks & tests:
 npm run typecheck      # tsc --noEmit (strict TypeScript)
 npm run lint           # next lint
 npm run format:check   # prettier --check
-npm test               # Vitest unit tests (8 suites, 48 tests)
+npm test               # Vitest unit & DB integration tests (9 suites, 53 tests)
 npm run test:e2e       # Playwright Chromium E2E suites (starts production server on :3080)
+npm run assets:upload-r2  # Dry-run verification of public assets for Cloudflare R2
 ```
 
 ---
@@ -87,4 +92,14 @@ npm run test:e2e       # Playwright Chromium E2E suites (starts production serve
 - [docs/SECURITY_SIMULATIONS.md](./docs/SECURITY_SIMULATIONS.md) — Deterministic security simulation architecture, RBAC regression, detection tuning, and Network Lab
 - [docs/INCIDENT_AUTHORING.md](./docs/INCIDENT_AUTHORING.md) — Authoring data-driven cybersecurity incidents and evidence specs
 - [docs/DEDUCTION_ENGINE.md](./docs/DEDUCTION_ENGINE.md) — Evidence epistemology (`observed` vs `reported` vs `inferred`) and hypothesis validation
+- [docs/DATABASE.md](./docs/DATABASE.md) — Local PostgreSQL provisioning, Prisma schema, and production role guidance
+- [docs/AUTHENTICATION.md](./docs/AUTHENTICATION.md) — Auth.js v5 OAuth configuration, database sessions, and server authorization
+- [docs/CLOUD_SAVES.md](./docs/CLOUD_SAVES.md) — Cloud sync checkpoints, optimistic concurrency conflicts, offline fallback, and guest migration
+- [docs/R2_SETUP.md](./docs/R2_SETUP.md) — Cloudflare R2 public media pipeline and dry-run/execute sync workflow
+- [docs/DEPLOYMENT.md](./docs/DEPLOYMENT.md) — Production Docker, Compose, Nginx, and VPS deployment guide
+- [docs/PRODUCTION_CHECKLIST.md](./docs/PRODUCTION_CHECKLIST.md) — Pre-deployment operational & security checklist
+- [docs/BACKUP_AND_RECOVERY.md](./docs/BACKUP_AND_RECOVERY.md) — PostgreSQL backup and restore verification procedures
+- [docs/SECURITY_REVIEW.md](./docs/SECURITY_REVIEW.md) — Release security review across Pyodide isolation, Auth.js, validation, and headers
+- [docs/RELEASE_NOTES.md](./docs/RELEASE_NOTES.md) — `TRACE v1.0 Alpha` release summary
+- [docs/KNOWN_ISSUES.md](./docs/KNOWN_ISSUES.md) — Known alpha limitations and post-Alpha roadmap notes
 - [docs/CHANGELOG.md](./docs/CHANGELOG.md) — Release and milestone history

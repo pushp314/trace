@@ -1,0 +1,78 @@
+# ==============================================================================
+# TRACE v1.0 Alpha — Production Compose Stack (App + Private PostgreSQL)
+# Review .env.production before launching on a VPS.
+# ==============================================================================
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: trace-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-trace_app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}
+      POSTGRES_DB: ${POSTGRES_DB:-trace_prod}
+    volumes:
+      - trace_pgdata:/var/lib/postgresql/data
+    networks:
+      - trace_internal
+    # Intentionally DO NOT publish port 5432 to the host/public internet.
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-trace_app} -d ${POSTGRES_DB:-trace_prod}']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  migrate:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: builder
+    container_name: trace-migrate
+    profiles:
+      - ops
+    env_file:
+      - path: .env.production
+        required: false
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - trace_internal
+    command: ['npx', 'prisma', 'migrate', 'deploy']
+
+  trace:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runner
+    container_name: trace-app
+    restart: unless-stopped
+    env_file:
+      - path: .env.production
+        required: false
+    ports:
+      # Bind only to loopback so Nginx on the host handles TLS termination & rate limiting.
+      - '127.0.0.1:3000:3000'
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - trace_internal
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ['CMD', 'curl', '-fsS', 'http://127.0.0.1:3000/api/health']
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+volumes:
+  trace_pgdata:
+    driver: local
+
+networks:
+  trace_internal:
+    driver: bridge

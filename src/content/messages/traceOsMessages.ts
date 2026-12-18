@@ -208,6 +208,18 @@ export const TRACE_OS_MESSAGES: TraceOsMessageDefinition[] = [
         requiredFlags: ['completedSec002'],
         attachmentPaths: ['/home/analyst/cases/SEC-003/legacy-topology.json'],
     },
+    {
+        id: 'msg_n_alpha_cliffhanger',
+        threadId: 'thread_informant_n_convergence',
+        senderName: 'N',
+        senderRole: 'Anonymous Informant',
+        senderAddress: 'relay://encrypted-0x4f',
+        timestamp: '12:45 PM • TRACE ALPHA CONVERGENCE',
+        subject: 'April 17, 2029 — Both Divisions Point Inside Building B',
+        body: 'Look at the date shared across Engineering and Security: 2029-04-17.\n\nMIRROR-SYNC scripts, badge E-0412, MIRROR-WATCH telemetry, and host ARCHIVE-MIRR-02 are halves of one hidden system. Keep your evidence safe—someone inside Acme known only as The Archivist just purged the Building B directory.',
+        tag: 'encrypted',
+        requiredFlags: ['completedAlphaCampaign'],
+    },
 ];
 
 export interface MessageVisibilityContext {

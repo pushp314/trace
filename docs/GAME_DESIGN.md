@@ -134,4 +134,10 @@ Interacting with a computer workstation opens the embedded **TRACE OS** desktop 
 - Game saves (local guest saves early, authenticated server-synced checkpoints later)
 - NPC relationships & player decision tracking
 - Technical simulations (Pyodide runner & Security Lab simulations)
-- Audio management (Howler.js)
+- Audio management (`src/lib/audio/sfx.ts` procedural WebAudio synth + zone ambience in Alpha; Howler.js multi-track streaming in Beta)
+
+---
+
+## 10. Alpha Campaign & Narrative Convergence (`TRACE v1.0 Alpha`)
+
+Act I spans both careers from Day 1 in the Apartment (`A New Beginning`) through Nova City, Acme Labs Reception, and three technical assignments per career (`PY-001`..`PY-003` or `SEC-001`..`SEC-003`). Completing either track's capstone (`PY-003` or `SEC-003`) unlocks N's encrypted convergence transmission and the **Project MIRROR Alpha Debrief** (`ALPHA DEBRIEF`), linking suspended identifier `E-0412`, automated `MIRROR-SYNC` jobs, and `2029-04-17` Building B / Sublevel `MIRR-0X` records while preserving **The Archivist**'s identity for Act II.

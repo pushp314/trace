@@ -1,8 +1,9 @@
 'use client';
 
-import { CheckCircle2, Clock, Terminal, X } from 'lucide-react';
+import { CheckCircle2, Clock, Terminal, Volume2, X } from 'lucide-react';
 import { CAREERS, MISSIONS } from '@/content/careers';
 import { QUESTS_BY_ID } from '@/content/quests/openingQuest';
+import { speakNarration, stopSpeechNarration } from '@/lib/audio/voice';
 import { useGameStore } from '@/stores/gameStore';
 
 export function WorkstationBriefModal() {
@@ -27,9 +28,9 @@ export function WorkstationBriefModal() {
             aria-modal="true"
             aria-label="Assigned Workstation Briefing"
             data-testid="workstation-brief-modal"
-            className="pointer-events-auto fixed inset-0 z-50 flex items-center justify-center bg-midnight/85 p-4 backdrop-blur-xs"
+            className="pointer-events-auto fixed inset-0 z-50 flex items-center justify-center bg-[#081015]/88 p-4 backdrop-blur-sm"
         >
-            <div className="w-full max-w-xl border-2 border-teal bg-slate p-6 text-cream shadow-2xl">
+            <div className="w-full max-w-xl border-2 border-teal bg-[#1A2C37] p-6 text-cream shadow-[0_20px_60px_rgba(0,0,0,0.85)]">
                 <div className="mb-4 flex items-center justify-between border-b border-cream/20 pb-3">
                     <div className="flex items-center gap-2.5">
                         <Terminal className="h-5 w-5 text-teal" />
@@ -61,13 +62,30 @@ export function WorkstationBriefModal() {
                         </span>
                     </div>
 
-                    <div className="border border-cream/15 bg-midnight/75 p-4">
-                        <div className="font-pixel text-[10px] text-teal">MISSION BRIEFING</div>
-                        <p className="mt-2 text-xs leading-relaxed text-cream/95">
-                            {mission.summary}
-                        </p>
-                        <p className="mt-2 text-xs leading-relaxed text-sand">{mission.context}</p>
-                        <div className="mt-3 font-mono text-[11px] text-amber">
+                    <div className="border border-cream/20 bg-[#101C24] p-4">
+                        <div className="flex items-center justify-between">
+                            <div className="font-sans text-xs font-extrabold tracking-wider text-teal uppercase">
+                                Mission Briefing
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    speakNarration(
+                                        `${mission.title}. ${mission.summary} ${mission.context}`,
+                                        {
+                                            speaker: mission.assignedBy,
+                                        },
+                                    )
+                                }
+                                className="flex items-center gap-1 border border-teal/60 bg-[#192D38] px-2.5 py-1 text-xs font-semibold text-teal transition hover:border-amber hover:text-amber"
+                            >
+                                <Volume2 className="h-3.5 w-3.5" />
+                                <span>Read Aloud</span>
+                            </button>
+                        </div>
+                        <p className="mt-2 text-sm leading-relaxed text-cream">{mission.summary}</p>
+                        <p className="mt-2 text-sm leading-relaxed text-sand">{mission.context}</p>
+                        <div className="mt-3 font-mono text-xs text-amber">
                             Assigned by: {mission.assignedBy} • Planned Reward: +150 XP, +250
                             Credits
                         </div>
@@ -109,15 +127,31 @@ export function WorkstationBriefModal() {
                 <div className="mt-5 flex flex-wrap justify-end gap-2">
                     <button
                         type="button"
-                        onClick={() => setOverlay('evidence')}
-                        className="border border-amber bg-amber/20 px-4 py-2 font-pixel text-[10px] text-amber transition hover:bg-amber hover:text-midnight"
+                        onClick={() => {
+                            stopSpeechNarration();
+                            setOverlay('journal');
+                        }}
+                        className="border border-cream/35 bg-[#101C24] px-4 py-2 font-sans text-xs font-semibold text-cream transition hover:border-teal hover:text-teal"
                     >
-                        EVIDENCE BOARD
+                        Open Journal
                     </button>
                     <button
                         type="button"
-                        onClick={closeOverlay}
-                        className="border border-teal bg-teal px-5 py-2 font-pixel text-[10px] text-midnight transition hover:border-amber hover:bg-amber"
+                        onClick={() => {
+                            stopSpeechNarration();
+                            setOverlay('evidence');
+                        }}
+                        className="border border-amber bg-amber/20 px-4 py-2 font-sans text-xs font-bold text-amber transition hover:bg-amber hover:text-midnight"
+                    >
+                        Evidence Board
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => {
+                            stopSpeechNarration();
+                            closeOverlay();
+                        }}
+                        className="border border-teal bg-teal px-5 py-2 font-sans text-xs font-extrabold text-midnight transition hover:border-amber hover:bg-amber"
                     >
                         CONTINUE EXPLORING
                     </button>

@@ -6,6 +6,7 @@ import type { IRefPhaserGame } from '@/components/game/PhaserGame';
 import { CharacterSelectOverlay } from '@/components/game/CharacterSelectOverlay';
 import { GameHud } from '@/components/game/GameHud';
 import { MainMenuOverlay } from '@/components/game/MainMenuOverlay';
+import { SaveConflictModal } from '@/components/game/SaveConflictModal';
 import { useGameStore } from '@/stores/gameStore';
 
 const PhaserGameNoSSR = dynamic(
@@ -37,6 +38,7 @@ export function TraceGameShell() {
             {initialized && screen === 'menu' && <MainMenuOverlay />}
             {initialized && screen === 'character_select' && <CharacterSelectOverlay />}
             {initialized && screen === 'playing' && <GameHud />}
+            {initialized && <SaveConflictModal />}
         </main>
     );
 }

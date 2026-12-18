@@ -12,6 +12,7 @@ const ROWS = 14;
 export class MenuBackdropScene extends Scene {
     private strollers: Array<{
         sprite: Phaser.GameObjects.Sprite;
+        shadow: Phaser.GameObjects.Ellipse;
         dir: 1 | -1;
         minX: number;
         maxX: number;
@@ -141,7 +142,7 @@ export class MenuBackdropScene extends Scene {
         // Subtle dusk atmosphere overlay
         this.add.rectangle(192, 108, 384, 216, 0x17252e, 0.28).setDepth(500);
 
-        // Warm glowing window accents
+        // Warm glowing window & streetlight accents
         const windowGlows = [
             { x: 40, y: 56 },
             { x: 88, y: 56 },
@@ -158,20 +159,25 @@ export class MenuBackdropScene extends Scene {
                 repeat: -1,
             });
         }
+        for (const lx of [72, 168, 280]) {
+            this.add.circle(lx, 128, 20, 0xd7ac61, 0.09).setDepth(15);
+        }
 
         // Strolling pedestrians on the sidewalk
         registerCharacterAnimations(this.anims, 'player-python');
         registerCharacterAnimations(this.anims, 'npc-caretaker');
 
         const walker1 = this.add.sprite(64, 120, 'player-python', 48).setOrigin(0.5, 23 / 32);
+        const shadow1 = this.add.ellipse(64, 121, 12, 5, 0x0b141a, 0.45);
         walker1.play('player-python-walk-right');
 
         const walker2 = this.add.sprite(310, 124, 'npc-caretaker', 144).setOrigin(0.5, 23 / 32);
+        const shadow2 = this.add.ellipse(310, 125, 12, 5, 0x0b141a, 0.45);
         walker2.play('npc-caretaker-walk-left');
 
         this.strollers.push(
-            { sprite: walker1, dir: 1, minX: 32, maxX: 344, speed: 22 },
-            { sprite: walker2, dir: -1, minX: 40, maxX: 344, speed: 18 },
+            { sprite: walker1, shadow: shadow1, dir: 1, minX: 32, maxX: 344, speed: 22 },
+            { sprite: walker2, shadow: shadow2, dir: -1, minX: 40, maxX: 344, speed: 18 },
         );
 
         this.cameras.main.setBounds(0, 0, 384, 216);
@@ -192,6 +198,8 @@ export class MenuBackdropScene extends Scene {
                 st.sprite.play(`${key}-walk-right`, true);
             }
             st.sprite.setDepth(computeDepthFromY(st.sprite.y));
+            st.shadow.setPosition(st.sprite.x, st.sprite.y + 1);
+            st.shadow.setDepth(computeDepthFromY(st.sprite.y) - 1);
         }
     }
 }

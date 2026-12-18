@@ -12,9 +12,9 @@ export function CreditsModal({ onClose }: CreditsModalProps) {
             role="dialog"
             aria-modal="true"
             aria-label="Credits and Asset Attribution"
-            className="fixed inset-0 z-50 flex items-center justify-center bg-midnight/80 p-4 backdrop-blur-xs"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-[#081015]/88 p-4 backdrop-blur-sm"
         >
-            <div className="w-full max-w-xl border-2 border-teal bg-slate p-6 text-cream shadow-2xl">
+            <div className="w-full max-w-xl border-2 border-teal bg-[#1A2C37] p-6 text-cream shadow-[0_20px_60px_rgba(0,0,0,0.85)]">
                 <div className="mb-4 flex items-center justify-between border-b border-cream/20 pb-3">
                     <h2 className="font-pixel text-sm tracking-wide text-amber">
                         CREDITS &amp; ATTRIBUTION
@@ -32,7 +32,7 @@ export function CreditsModal({ onClose }: CreditsModalProps) {
                 <div className="max-h-[65vh] space-y-4 overflow-y-auto pr-1 text-sm leading-relaxed text-cream/90">
                     <div>
                         <h3 className="font-pixel text-[11px] text-teal">
-                            TRACE — The Art of Investigation
+                            TRACE v1.0 Alpha — The Art of Investigation
                         </h3>
                         <p className="mt-1 text-xs text-sand">
                             Original technological investigation RPG. Nova City, 2032.
@@ -94,8 +94,8 @@ export function CreditsModal({ onClose }: CreditsModalProps) {
                     </div>
 
                     <div className="border border-cream/15 bg-midnight/70 p-3 text-xs text-sand">
-                        Built with Next.js App Router, TypeScript, Phaser, Tailwind CSS, and
-                        Zustand.
+                        Built with Next.js App Router, TypeScript, Phaser, Tailwind CSS, Zustand,
+                        PostgreSQL + Prisma, Auth.js, Monaco Editor, and browser-isolated Pyodide.
                     </div>
                 </div>
 

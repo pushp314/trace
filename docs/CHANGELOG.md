@@ -2,6 +2,21 @@
 
 All notable milestones and architectural changes to **TRACE — The Art of Investigation** will be recorded in this file.
 
+## [1.0.0-alpha] - 2026-12-19 — TRACE-008: Game Polish, Quality Assurance & Production Release
+
+### Added & Improved
+- **Story Convergence & Alpha Campaign Debrief (`ChapterCompleteModal`, `worldDialogues.ts`, `traceOsMessages.ts`, `gameStore.ts`)**: Completing either `PY-003` or `SEC-003` unlocks `completedAlphaCampaign`, dispatches N's encrypted convergence transmission (`msg_n_alpha_cliffhanger`), enables **Marcus Vale**'s gated briefing, and exposes the non-blocking **ALPHA DEBRIEF** view linking both tracks to Project MIRROR and `2029-04-17` Building B without revealing **The Archivist**'s identity.
+- **Visual, Audio & UX Polish**: Added grounded character contact shadows and zone ambient grading in `WorldScene` and `MenuBackdropScene`, eager `<img>` sprite previews (`PixelSpritePreview.tsx`), `evidence_found` / `level_up` / `error` WebAudio chimes with warm low-pass ambience filtering (`src/lib/audio/sfx.ts`), objective hints inside the HUD card (`GameHud.tsx`), dynamic lazy loading for TRACE OS apps (`TraceOsDesktop.tsx`) and game overlays, desktop keyboard advisory below `1024px` (`MainMenuOverlay.tsx`), and updated credits (`CreditsModal.tsx`, `/credits`).
+- **Observability, Security & Production Packaging**: Added redacting structured server logger (`src/server/observability/logger.ts`), `x-request-id` correlation headers across `/api/*`, readiness `/api/health` (`version: '1.0.0-alpha'`, `database`, `uptimeSeconds`), security response headers & standalone packaging (`next.config.mjs`), multi-stage `Dockerfile`, `.dockerignore`, private-DB `docker-compose.prod.yml`, `.env.production.example`, `nginx/trace.conf`, GitHub Actions CI (`.github/workflows/ci.yml`), and PostgreSQL backup/restore verification scripts (`scripts/db-backup.sh`, `scripts/db-restore-verify.sh`).
+- **Release Docs & Verification**: Bumped version to `1.0.0-alpha`; authored [DEPLOYMENT.md](./DEPLOYMENT.md), [PRODUCTION_CHECKLIST.md](./PRODUCTION_CHECKLIST.md), [BACKUP_AND_RECOVERY.md](./BACKUP_AND_RECOVERY.md), [SECURITY_REVIEW.md](./SECURITY_REVIEW.md), [RELEASE_NOTES.md](./RELEASE_NOTES.md), and [KNOWN_ISSUES.md](./KNOWN_ISSUES.md).
+
+## [0.7.0] - 2026-12-18 — TRACE-007: Database, Authentication, Cloud Saves and Media Infrastructure
+
+### Added
+- **PostgreSQL & Prisma Backend (`prisma/schema.prisma`, `src/server/`)**: Provisioned dedicated local database (`trace_dev`) and minimally privileged `trace_app` role; modeled `User`, Auth.js `Account`/`Session`/`VerificationToken`, `Character` (capped at 3 per account), `GameSave` (`JSONB` snapshots + monotonic `revision`), and `PlayerPreferences`.
+- **Auth.js v5 & Strict Server Authorization (`src/auth.ts`, `src/app/api/`)**: Added database-session Auth.js integration with optional GitHub/Google OAuth, `requireAuthenticatedUser()` ownership checks preventing cross-account access, Zod untrusted save validation (`saveValidation.ts`, `256 KB` payload limit, `32 KB` code cap, world bounds), request size limits, and write rate limiting across `/api/profile`, `/api/characters`, `/api/saves`, `/api/saves/import-guest`, and `/api/preferences`.
+- **Cloud Sync, Conflict Resolution, Guest Migration & R2 Pipeline**: Added `AccountProfileModal`, `SaveConflictModal`, Main Menu `LOAD GAME` / `MY PROFILE` / `SIGN IN`, HUD sync status indicator (`Saved locally`, `Synchronizing...`, `Cloud save complete`, `Offline`, `Conflict detected`), debounced/checkpoint cloud sync (never on raw movement frames), shared-browser account-scoped cache isolation, `scripts/upload-r2.mjs` (dry-run & SHA-256 versioned S3 upload), and security update `next@15.5.31`.
+
 ## [0.6.0] - 2026-12-18 — TRACE-006: Cybersecurity Career and Digital Investigation Engine
 
 ### Added

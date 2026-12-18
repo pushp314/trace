@@ -1,12 +1,25 @@
 import { loadSettings } from '@/lib/save/localSave';
 import type { AmbienceKind } from '@/types/game';
 
-export type SfxKind = 'ui_click' | 'dialogue_blip' | 'pickup' | 'quest_step' | 'door_open';
+export type SfxKind =
+    | 'ui_click'
+    | 'dialogue_blip'
+    | 'pickup'
+    | 'quest_step'
+    | 'door_open'
+    | 'evidence_found'
+    | 'level_up'
+    | 'error';
 
 let sharedAudioCtx: AudioContext | null = null;
 let userUnlockedAudio = false;
 let activeAmbienceKind: AmbienceKind | null = null;
-let ambienceNodes: { osc1: OscillatorNode; osc2: OscillatorNode; gain: GainNode } | null = null;
+let ambienceNodes: {
+    osc1: OscillatorNode;
+    osc2: OscillatorNode;
+    filter: BiquadFilterNode;
+    gain: GainNode;
+} | null = null;
 
 function ensureUnlockListeners(): void {
     if (typeof window === 'undefined' || userUnlockedAudio) return;
@@ -104,6 +117,20 @@ export function playSfx(kind: SfxKind): void {
             tone(329.63, 0, 0.09, 'sine');
             tone(440, 0.08, 0.14, 'sine');
             break;
+        case 'evidence_found':
+            tone(659.25, 0, 0.06, 'sine');
+            tone(987.77, 0.05, 0.14, 'triangle');
+            break;
+        case 'level_up':
+            tone(523.25, 0, 0.08, 'triangle');
+            tone(659.25, 0.07, 0.08, 'triangle');
+            tone(783.99, 0.14, 0.1, 'triangle');
+            tone(1046.5, 0.22, 0.22, 'triangle');
+            break;
+        case 'error':
+            tone(220, 0, 0.1, 'sawtooth');
+            tone(164.81, 0.08, 0.14, 'triangle');
+            break;
     }
 }
 
@@ -119,6 +146,7 @@ export function stopAmbience(): void {
     try {
         ambienceNodes.osc1.stop();
         ambienceNodes.osc2.stop();
+        ambienceNodes.filter.disconnect();
         ambienceNodes.gain.disconnect();
     } catch {
         // Ignore stop errors
@@ -129,7 +157,8 @@ export function stopAmbience(): void {
 export function startAmbience(kind: AmbienceKind): void {
     activeAmbienceKind = kind;
     const settings = loadSettings();
-    if (!settings.ambienceEnabled || !settings.sfxEnabled || settings.sfxVolume <= 0) {
+    const effectiveVol = settings.musicVolume > 0 ? settings.musicVolume : settings.sfxVolume;
+    if (!settings.ambienceEnabled || !settings.sfxEnabled || effectiveVol <= 0) {
         stopAmbience();
         return;
     }
@@ -140,8 +169,13 @@ export function startAmbience(kind: AmbienceKind): void {
     stopAmbience();
 
     const [f1, f2] = AMBIENCE_FREQS[kind];
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = kind === 'security' ? 320 : 420;
+
     const gain = ctx.createGain();
-    gain.gain.value = Math.min(0.025, settings.sfxVolume * 0.025);
+    gain.gain.value = Math.min(0.024, effectiveVol * 0.024);
+    filter.connect(gain);
     gain.connect(ctx.destination);
 
     const osc1 = ctx.createOscillator();
@@ -152,22 +186,23 @@ export function startAmbience(kind: AmbienceKind): void {
     osc2.type = 'triangle';
     osc2.frequency.value = f2;
 
-    osc1.connect(gain);
-    osc2.connect(gain);
+    osc1.connect(filter);
+    osc2.connect(filter);
     osc1.start();
     osc2.start();
 
-    ambienceNodes = { osc1, osc2, gain };
+    ambienceNodes = { osc1, osc2, filter, gain };
 }
 
 export function syncAmbienceSettings(): void {
     const settings = loadSettings();
-    if (!settings.ambienceEnabled || !settings.sfxEnabled || settings.sfxVolume <= 0) {
+    const effectiveVol = settings.musicVolume > 0 ? settings.musicVolume : settings.sfxVolume;
+    if (!settings.ambienceEnabled || !settings.sfxEnabled || effectiveVol <= 0) {
         stopAmbience();
         return;
     }
     if (ambienceNodes) {
-        ambienceNodes.gain.gain.value = Math.min(0.025, settings.sfxVolume * 0.025);
+        ambienceNodes.gain.gain.value = Math.min(0.024, effectiveVol * 0.024);
     } else if (activeAmbienceKind) {
         startAmbience(activeAmbienceKind);
     }

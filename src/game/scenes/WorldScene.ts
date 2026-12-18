@@ -31,6 +31,7 @@ interface SpawnedNpc {
     name: string;
     spriteKey: string;
     sprite: Physics.Arcade.Sprite;
+    shadow: Phaser.GameObjects.Ellipse;
     facing: Direction;
     interactionRadius: number;
     waypoints?: NpcWaypoint[];
@@ -41,6 +42,7 @@ interface SpawnedNpc {
 export class WorldScene extends Scene {
     private mapDef!: WorldMapDefinition;
     private player!: Physics.Arcade.Sprite;
+    private playerShadow!: Phaser.GameObjects.Ellipse;
     private playerSpriteKey = 'player-python';
     private facing: Direction = 'down';
     private npcs: SpawnedNpc[] = [];
@@ -185,12 +187,16 @@ export class WorldScene extends Scene {
             npcSprite.setBodySize(12, 8).setOffset(10, 16);
             npcSprite.setDepth(computeDepthFromY(npcSprite.y));
             npcSprite.play(`${npcDef.spriteKey}-idle-${placement.facing}`);
+            const npcShadow = this.add
+                .ellipse(npcSprite.x, npcSprite.y + 1, 11, 5, 0x0b141a, 0.38)
+                .setDepth(computeDepthFromY(npcSprite.y) - 1);
 
             this.npcs.push({
                 npcId: npcDef.id,
                 name: npcDef.name,
                 spriteKey: npcDef.spriteKey,
                 sprite: npcSprite,
+                shadow: npcShadow,
                 facing: placement.facing,
                 interactionRadius: npcDef.interactionRadius ?? 32,
                 waypoints: placement.waypoints,
@@ -212,6 +218,24 @@ export class WorldScene extends Scene {
         this.player.setBodySize(10, 8).setOffset(11, 16);
         this.player.setDepth(computeDepthFromY(this.player.y));
         this.player.play(`${this.playerSpriteKey}-idle-${this.facing}`);
+        this.playerShadow = this.add
+            .ellipse(startX, startY + 1, 11, 5, 0x0b141a, 0.42)
+            .setDepth(computeDepthFromY(startY) - 1);
+
+        // Subtle zone-specific ambient atmosphere grading (preserves pixel clarity)
+        const tintByAmbience: Record<
+            WorldMapDefinition['ambience'],
+            { color: number; alpha: number }
+        > = {
+            apartment: { color: 0xd7ac61, alpha: 0.045 },
+            city: { color: 0x58b5a6, alpha: 0.025 },
+            office: { color: 0xeee7d5, alpha: 0.02 },
+            security: { color: 0x17252e, alpha: 0.085 },
+        };
+        const zoneTint = tintByAmbience[this.mapDef.ambience];
+        this.add
+            .rectangle(worldW / 2, worldH / 2, worldW, worldH, zoneTint.color, zoneTint.alpha)
+            .setDepth(14000);
 
         this.lastSyncedPos = { x: Math.round(startX), y: Math.round(startY), facing: this.facing };
 
@@ -228,17 +252,18 @@ export class WorldScene extends Scene {
         this.cameras.main.fadeIn(180, 23, 37, 46);
         useGameStore.getState().setTransitioning(false);
 
-        // Compact world-space [E] prompt
+        // High-contrast world-space [E] prompt badge (unmistakable sans glyph)
         this.promptBg = this.add
-            .rectangle(0, 0, 18, 12, 0x17252e, 0.94)
-            .setStrokeStyle(1, 0x58b5a6)
+            .rectangle(0, 0, 20, 15, 0x0f1c24, 0.96)
+            .setStrokeStyle(1.5, 0xe2b568)
             .setOrigin(0.5, 1);
         this.promptText = this.add
-            .text(0, -2, 'E', {
-                fontFamily: 'monospace',
-                fontSize: '7px',
-                color: '#D7AC61',
-                resolution: 2,
+            .text(0, -1.5, 'E', {
+                fontFamily: 'Arial, Helvetica, sans-serif',
+                fontStyle: 'bold',
+                fontSize: '10px',
+                color: '#F5EFE2',
+                resolution: 3,
             })
             .setOrigin(0.5, 1);
         this.promptContainer = this.add
@@ -377,6 +402,8 @@ export class WorldScene extends Scene {
         }
 
         this.player.setDepth(computeDepthFromY(this.player.y));
+        this.playerShadow.setPosition(this.player.x, this.player.y + 1);
+        this.playerShadow.setDepth(computeDepthFromY(this.player.y) - 1);
 
         // Complete "Explore Nova City" naturally when walking along the main district avenue
         if (
@@ -463,6 +490,8 @@ export class WorldScene extends Scene {
         const ts = this.mapDef.tileSize;
         for (const npc of this.npcs) {
             npc.sprite.setDepth(computeDepthFromY(npc.sprite.y));
+            npc.shadow.setPosition(npc.sprite.x, npc.sprite.y + 1);
+            npc.shadow.setDepth(computeDepthFromY(npc.sprite.y) - 1);
             if (!npc.waypoints || npc.waypoints.length < 2) continue;
 
             if (npc.pauseRemainingMs > 0) {

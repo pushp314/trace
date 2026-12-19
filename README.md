@@ -17,10 +17,12 @@ TRACE is a single-player, browser-based, story-driven technological investigatio
 - `TRACE-006 — Cybersecurity Career and Digital Investigation Engine` (`v0.6.0`)
 - `TRACE-007 — Database, Authentication, Cloud Saves and Media Infrastructure` (`v0.7.0`)
 - `TRACE-008 — Game Polish, Quality Assurance and Production Release` (`v1.0.0-alpha` / **TRACE v1.0 Alpha**)
+- `TRACE-009 — Living World Simulation and Autonomous AI Citizens` (`Living World Update`)
 
 Implemented across milestones:
 - **Next.js App Router + Phaser 4 (`384×216` logical viewport)**: Nearest-neighbor pixel rendering, responsive integer scaling, clean route teardown, isolated `.next-dev` vs `.next` builds, and audio-context safety.
-- **6 Interconnected Pixel-Art Maps (`WorldManager` & `WorldScene`)**: Starting Apartment (`24×18`), Nova City District 01 (`64×40`), Acme Labs Reception (`30×22`), Engineering Department (`36×24`), Security Department (`36×24`), and **Digital Forensics Lab (`24×18`)**, with 11 named NPCs, fade transitions, patrol waypoints, ambient/SFX synthesis, and conditional data-driven `DialogueEngine`.
+- **11 Interconnected Pixel-Art Maps (`WorldManager` & `WorldScene`)**: Starting Apartment (`24×18`), Nova City District 01 (`64×40`), Acme Labs Reception (`30×22`), Engineering Department (`36×24`), Security Department (`36×24`), Digital Forensics Lab (`24×18`), plus 5 enterable Maple Row & Loft interiors (`18×14` — *Chen Residence*, *Brooks Family Home*, *Hale Electronics & Loft*, *Bennett Townhouse*, *Mercer Alley Loft*), with daytime/evening private residence hours, fade transitions, NPC patrols, sound synthesis + Web Speech narration, and contextual directional CTAs.
+- **Living World & Bounded Local AI Citizens (`src/features/living-world/`, `src/server/ai/`)**: Persistent `WorldClock` (pause/speed/bed-sleep + capped `<= 720m` offline catch-up), integer `EconomyEngine`, 5 autonomous citizens (**Maya Chen**, **Daniel Brooks**, **Victor Hale**, **Sofia Bennett**, **Noah Mercer**) with family NPCs, per-citizen bounded memories (24 active + 6 day summaries), strict `AgentActionValidator`, `DeterministicFallbackProvider`, and optional local Ollama `qwen2.5-coder:7b` (`1` loaded model, serial `maxConcurrent=1` queue, `num_ctx: 2048`, `num_predict: 256`, `keep_alive: 60s`), interactive **Citizens `[L]`** free-text conversation modal, plus PostgreSQL `CitizenAgentState` / `CitizenMemory` persistence.
 - **RPG Progression & Investigation Systems**:
   - `ProgressionEngine` (`100 × (L - 1) × L / 2` XP curve, multi-level gains, skill points, explicit separation of level vs mission/skill rank promotion gates).
   - Data-driven `QuestEngine` (cycle detection, 5 categories: Main Story, Career Assignments `PY-001`..`PY-003` / `SEC-001`..`SEC-003`, Side Investigation, Learning, Personal), Journal + SVG World Map, `SkillTreeEngine` (4 branches per career + Software-as-Equipment abilities), `InventoryEngine` (pixel `trace-item-icons.png` grid, story-essential lock), `EvidenceEngine` (`observed` vs `reported` vs `inferred` origins + incident filtering), and strictly idempotent `RewardEngine`.
@@ -56,7 +58,7 @@ Quality checks & tests:
 npm run typecheck      # tsc --noEmit (strict TypeScript)
 npm run lint           # next lint
 npm run format:check   # prettier --check
-npm test               # Vitest unit & DB integration tests (9 suites, 53 tests)
+npm test               # Vitest unit & DB integration tests (10 suites, 59 tests)
 npm run test:e2e       # Playwright Chromium E2E suites (starts production server on :3080)
 npm run assets:upload-r2  # Dry-run verification of public assets for Cloudflare R2
 ```
@@ -74,6 +76,8 @@ npm run assets:upload-r2  # Dry-run verification of public assets for Cloudflare
 | `I` | Toggle Inventory & Software Tools |
 | `K` | Toggle Career Skill Tree |
 | `B` | Toggle Investigation Evidence Board |
+| `L` | Open Citizens Free-Text Conversation Hub |
+| `F11` | Toggle Fullscreen Gameplay |
 | `Tab` | Toggle Case Objectives |
 | `Escape` | Close active TRACE OS window / Exit workstation / Pause |
 
@@ -102,4 +106,6 @@ npm run assets:upload-r2  # Dry-run verification of public assets for Cloudflare
 - [docs/SECURITY_REVIEW.md](./docs/SECURITY_REVIEW.md) — Release security review across Pyodide isolation, Auth.js, validation, and headers
 - [docs/RELEASE_NOTES.md](./docs/RELEASE_NOTES.md) — `TRACE v1.0 Alpha` release summary
 - [docs/KNOWN_ISSUES.md](./docs/KNOWN_ISSUES.md) — Known alpha limitations and post-Alpha roadmap notes
+- [docs/LIVING_WORLD.md](./docs/LIVING_WORLD.md) — Living World clock, five autonomous citizens, households, residences, economy & accessibility UI
+- [docs/AI_AGENT_ARCHITECTURE.md](./docs/AI_AGENT_ARCHITECTURE.md) — Single-model Ollama serialization, schema/anti-spoiler guardrails, fallback, and M4 benchmarks
 - [docs/CHANGELOG.md](./docs/CHANGELOG.md) — Release and milestone history

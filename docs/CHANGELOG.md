@@ -2,6 +2,16 @@
 
 All notable milestones and architectural changes to **TRACE — The Art of Investigation** will be recorded in this file.
 
+## [0.9.0 / TRACE-009] - 2026-12-19 — TRACE-009: Living World Simulation & Autonomous AI Citizens
+
+### Added & Improved
+- **Living World Engine (`src/features/living-world/`)**: Added persistent `WorldClock` (2 real sec / game min default, pause toggle, bed sleep to `07:30 AM`, capped `<= 720m` offline catch-up), `WorldEventBus`, `AgentManager`, `AgentScheduler` (weekday/weekend routines & private residence visiting hours), `AgentMemoryService` (24 active + 6 archived day summaries + importance/recency/keyword scoring), `RelationshipEngine`, and integer-only `EconomyEngine` (`SHOP_CATALOG` purchase validator + daily salary/living expense ledger).
+- **Five Autonomous Citizens & Residences (`residenceMapBuilder.ts`, `citizensCatalog.ts`, `worldNpcs.ts`)**: Reused `npc_maya` and `npc_daniel` cleanly alongside **Victor Hale**, **Sofia Bennett**, and **Noah Mercer**, deterministic family NPCs (`Liam Chen`, `Claire Brooks`, `Jules Rivera`, `Hannah Bennett`), and 5 enterable `18×14` residences (`residence_chen`, `residence_brooks`, `residence_hale_shop`, `residence_bennett`, `residence_mercer`) linked via Nova City Maple Row doors.
+- **Bounded Local Ollama & Deterministic Fallback (`src/server/ai/ollamaProvider.ts`, `DeterministicFallbackProvider.ts`, `AgentActionValidator.ts`)**: Enforced `1` loaded model (`qwen2.5-coder:7b`), loopback-only base URL locking (`127.0.0.1:11434`), serial queue (`maxConcurrent=1`, `maxQueueSize=4`, interactive preemption), `num_ctx: 2048`, `num_predict: 256`, `keep_alive: 60s`, schema/target/injection/anti-spoiler checks, and zero-dependency offline fallback (disabled in `production` unless `ENABLE_LOCAL_OLLAMA=true`).
+- **UI, Voice Narration & Fullscreen Accessibility (`CitizenChatModal.tsx`, `GameHud.tsx`, `SettingsModal.tsx`, `DialogueBox.tsx`, `voice.ts`, `fullscreen.ts`)**: Added `Citizens [L]` free-text conversation UI, Web Speech API narration + rate/volume settings, fullscreen gameplay button/`F11`, crisp sans-serif `[E]` badge, readable modal scrim contrast, contextual directional CTAs, `Economy`/`Balanced`/`Immersive` presets, and dev-only `/api/living-world/diagnostics` (`404` in production).
+- **PostgreSQL Persistence & Save Schema v7**: Added `CitizenAgentState` and `CitizenMemory` models (`20261218213047_trace_009_living_world`), owner-scoped `citizenSimulationService.ts`, `/api/living-world/{status,decide,memories,diagnostics}`, and seamless `v1`–`v6` -> `v7` local/cloud save migration while retaining `trace_save_v6`.
+- **Docs & Tests**: Authored [LIVING_WORLD.md](./LIVING_WORLD.md) and [AI_AGENT_ARCHITECTURE.md](./AI_AGENT_ARCHITECTURE.md), `scripts/test-ollama-local.mjs`, `tests/unit/livingWorld.test.ts`, and `tests/e2e/trace-009.spec.ts`.
+
 ## [1.0.0-alpha] - 2026-12-19 — TRACE-008: Game Polish, Quality Assurance & Production Release
 
 ### Added & Improved

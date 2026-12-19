@@ -86,10 +86,57 @@ model Character {
   lastPlayedAt        DateTime   @default(now())
   updatedAt           DateTime   @updatedAt
 
-  owner User       @relation(fields: [ownerId], references: [id], onDelete: Cascade)
-  saves GameSave[]
+  owner           User                @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  saves           GameSave[]
+  citizenStates   CitizenAgentState[]
+  citizenMemories CitizenMemory[]
+  economicAccounts    EconomicAccount[]
+  ledgerTransactions  LedgerTransaction[]
+  employers           Employer[]
+  employmentContracts EmploymentContract[]
+  payrollRecords      PayrollRecord[]
+  scheduledExpenses   ScheduledExpense[]
+  businesses          Business[]
+  products            Product[]
+  shopInventories     ShopInventory[]
+  purchaseRecords     PurchaseRecord[]
+  economicEvents      EconomicEvent[]
 
   @@index([ownerId, lastPlayedAt])
+}
+
+model CitizenAgentState {
+  id          String   @id @default(cuid())
+  characterId String
+  agentId     String
+  stateJson   Json
+  updatedAt   DateTime @updatedAt
+
+  character Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+
+  @@unique([characterId, agentId])
+  @@index([characterId])
+}
+
+model CitizenMemory {
+  id              String   @id @default(cuid())
+  characterId     String
+  agentId         String
+  memoryId        String
+  memoryType      String
+  summary         String
+  importance      Int      @default(5)
+  worldMinute     Int      @default(0)
+  relatedEntityId String?
+  verified        Boolean  @default(true)
+  archived        Boolean  @default(false)
+  createdAt       DateTime @default(now())
+
+  character Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+
+  @@unique([characterId, agentId, memoryId])
+  @@index([characterId, agentId, archived, importance])
+  @@index([characterId, agentId, worldMinute])
 }
 
 model GameSave {
@@ -119,4 +166,239 @@ model PlayerPreferences {
   updatedAt             DateTime @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// ---------------------------------------------------------------------------
+// TRACE-010 Economy, Banking, Employment & Commerce Models
+// ---------------------------------------------------------------------------
+
+model EconomicAccount {
+  id          String   @id @default(cuid())
+  characterId String
+  accountId   String
+  ownerType   String
+  ownerId     String
+  accountType String
+  name        String
+  balance     Int      @default(0)
+  status      String   @default("active")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  character Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+
+  @@unique([characterId, accountId])
+  @@index([characterId, ownerType, ownerId])
+}
+
+model LedgerTransaction {
+  id                   String        @id @default(cuid())
+  characterId          String
+  txId                 String
+  idempotencyKey       String
+  category             String
+  sourceAccountId      String
+  destinationAccountId String
+  amount               Int
+  worldMinute          Int
+  day                  Int
+  description          String
+  relatedEventId       String?
+  createdAt            DateTime      @default(now())
+
+  character Character     @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  entries   LedgerEntry[]
+
+  @@unique([characterId, txId])
+  @@unique([characterId, idempotencyKey])
+  @@index([characterId, day, worldMinute])
+  @@index([characterId, category])
+}
+
+model LedgerEntry {
+  id            String @id @default(cuid())
+  transactionId String
+  accountId     String
+  direction     String
+  amount        Int
+
+  transaction LedgerTransaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+
+  @@index([transactionId])
+  @@index([accountId])
+}
+
+model Employer {
+  id                String   @id @default(cuid())
+  characterId       String
+  employerId        String
+  name              String
+  industry          String
+  fundingAccountId  String
+  basePayrollBudget Int      @default(0)
+  updatedAt         DateTime @updatedAt
+
+  character Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+
+  @@unique([characterId, employerId])
+}
+
+model EmploymentContract {
+  id               String   @id @default(cuid())
+  characterId      String
+  contractId       String
+  employeeId       String
+  employerId       String
+  jobTitle         String
+  department       String
+  monthlySalary    Int
+  scheduleLabel    String
+  startDay         Int      @default(1)
+  status           String   @default("active")
+  performanceScore Int      @default(80)
+  leaveRemaining   Int      @default(5)
+  missedShifts     Int      @default(0)
+  lastPaidDay      Int      @default(0)
+  nextPaydayDay    Int      @default(2)
+  updatedAt        DateTime @updatedAt
+
+  character Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+
+  @@unique([characterId, contractId])
+  @@index([characterId, employeeId, status])
+}
+
+model PayrollRecord {
+  id          String   @id @default(cuid())
+  characterId String
+  payrollId   String
+  contractId  String
+  day         Int
+  worldMinute Int
+  grossAmount Int
+  status      String
+  ledgerTxId  String
+  createdAt   DateTime @default(now())
+
+  character Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+
+  @@unique([characterId, payrollId])
+  @@index([characterId, contractId, day])
+}
+
+model ScheduledExpense {
+  id          String   @id @default(cuid())
+  characterId String
+  expenseId   String
+  accountId   String
+  category    String
+  label       String
+  amount      Int
+  cadenceDays Int
+  nextDueDay  Int
+  lastPaidDay Int      @default(0)
+  status      String   @default("scheduled")
+  updatedAt   DateTime @updatedAt
+
+  character Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+
+  @@unique([characterId, expenseId])
+  @@index([characterId, nextDueDay])
+}
+
+model Business {
+  id             String   @id @default(cuid())
+  characterId    String
+  businessId     String
+  name           String
+  ownerCitizenId String?
+  cashAccountId  String
+  dailyRent      Int      @default(0)
+  dailyWages     Int      @default(0)
+  dailyUtilities Int      @default(0)
+  revenueTotal   Int      @default(0)
+  expensesTotal  Int      @default(0)
+  updatedAt      DateTime @updatedAt
+
+  character Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+
+  @@unique([characterId, businessId])
+}
+
+model Product {
+  id             String   @id @default(cuid())
+  characterId    String
+  productId      String
+  shopId         String
+  name           String
+  category       String
+  basePrice      Int
+  currentPrice   Int
+  minPrice       Int
+  maxPrice       Int
+  benefitType    String
+  benefitSummary String
+  decorative     Boolean  @default(false)
+  updatedAt      DateTime @updatedAt
+
+  character Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+
+  @@unique([characterId, productId])
+  @@index([characterId, shopId])
+}
+
+model ShopInventory {
+  id               String   @id @default(cuid())
+  characterId      String
+  shopId           String
+  productId        String
+  stock            Int
+  maxStock         Int
+  restockCost      Int
+  lastRestockedDay Int      @default(1)
+  updatedAt        DateTime @updatedAt
+
+  character Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+
+  @@unique([characterId, shopId, productId])
+}
+
+model PurchaseRecord {
+  id             String   @id @default(cuid())
+  characterId    String
+  purchaseId     String
+  buyerAccountId String
+  shopId         String
+  productId      String
+  quantity       Int
+  unitPrice      Int
+  totalAmount    Int
+  worldMinute    Int
+  day            Int
+  ledgerTxId     String
+  createdAt      DateTime @default(now())
+
+  character Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+
+  @@unique([characterId, purchaseId])
+  @@index([characterId, shopId, day])
+}
+
+model EconomicEvent {
+  id                 String   @id @default(cuid())
+  characterId        String
+  eventId            String
+  kind               String
+  title              String
+  summary            String
+  priceMultiplierBps Int      @default(10000)
+  startDay           Int
+  endDay             Int
+  active             Boolean  @default(true)
+  updatedAt          DateTime @updatedAt
+
+  character Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+
+  @@unique([characterId, eventId])
+  @@index([characterId, active])
 }

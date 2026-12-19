@@ -27,6 +27,47 @@ import {
 } from '@/content/security/incidentsCatalog';
 import { SECURITY_TOOL_DEFINITIONS } from '@/content/security/securityToolsCatalog';
 import { SKILLS, SOFTWARE_TOOL_ABILITIES } from '@/content/skills/skillCatalog';
+import {
+    applyAndAcceptCareerHubOffer,
+    requestApprovedLeaveDay,
+    resignCurrentEmployment,
+} from '@/features/economy/EmploymentEngine';
+import {
+    claimNovaCityEmergencyAssistance,
+    payScheduledExpenseManually,
+} from '@/features/economy/ExpenseScheduler';
+import { executeShopPurchase } from '@/features/economy/ShopEngine';
+import { transferBetweenOwnedPlayerAccounts } from '@/features/economy/BankingService';
+import {
+    createInitialEconomyState,
+    getAuthoritativePlayerCreditsNc,
+    recordMissionRewardCredit,
+    resolveAuthoritativeBalanceOrRepair,
+    stepEconomySimulation,
+} from '@/features/economy/EconomyEngine';
+import type { EconomySimulationState, ShopId } from '@/features/economy/types';
+import {
+    createInitialLivingWorldState,
+    applyOfflineCatchup,
+    stepLivingWorldMinutes,
+} from '@/features/living-world/AgentManager';
+import {
+    AgentDecisionEngine,
+    applyValidatedProposal,
+} from '@/features/living-world/AgentDecisionEngine';
+import { CITIZEN_PROFILES } from '@/features/living-world/citizensCatalog';
+import { sanitizeLivingWorldState } from '@/features/living-world/SimulationPersistenceService';
+import type {
+    CitizenConversationMessage,
+    CitizenId,
+    LivingWorldState,
+} from '@/features/living-world/types';
+import { appendWorldEvent } from '@/features/living-world/WorldEventBus';
+import {
+    computeMinutesUntilMorning,
+    formatWorldClock,
+    getTotalWorldMinutes,
+} from '@/features/living-world/WorldClock';
 import { hashPythonSource } from '@/features/python-runtime/protocol/messageProtocol';
 import { DeductionEngine } from '@/features/security-sim/engine/DeductionEngine';
 import { IncidentManager } from '@/features/security-sim/engine/IncidentManager';
@@ -177,6 +218,17 @@ export interface GameState {
     rbacPolicyOverrides: Record<string, RbacPolicyRuleOverride>;
     firewallRuleOverrides: Record<string, FirewallRuleOverride>;
     detectionProgress: Record<string, DetectionExerciseProgressRecord>;
+    livingWorld: LivingWorldState;
+    economy: EconomySimulationState;
+    activeShopId: ShopId | null;
+    activeCitizenChatId: CitizenId | null;
+    citizenChatBusy: boolean;
+    ollamaStatus: {
+        reachable: boolean;
+        model: string;
+        serverAiEnabled: boolean;
+        latencyMs: number;
+    };
 
     activeOverlay: ActiveOverlay;
     activeDialogue: DialogueSequence | null;
@@ -323,7 +375,7 @@ export interface GameState {
     selectDialogueChoice: (choice: DialogueChoice) => void;
     setOverlay: (overlay: ActiveOverlay) => void;
     toggleOverlay: (
-        overlay: Exclude<ActiveOverlay, 'none' | 'dialogue' | 'chapter_complete'>,
+        overlay: Exclude<ActiveOverlay, 'none' | 'dialogue' | 'chapter_complete' | 'citizen_chat'>,
     ) => void;
     closeOverlay: () => void;
     setInteractionPrompt: (prompt: InteractionPromptPayload | null) => void;
@@ -331,11 +383,35 @@ export interface GameState {
     clearToast: () => void;
     updateSettings: (partial: Partial<GameSettings>) => void;
     saveNow: () => boolean;
+    tickLivingWorld: (deltaMinutes?: number) => void;
+    toggleWorldClockPaused: () => void;
+    sleepUntilMorning: () => void;
+    openCitizenChat: (citizenId: CitizenId) => void;
+    closeCitizenChat: () => void;
+    sendCitizenChatMessage: (citizenId: CitizenId, text: string) => Promise<void>;
+    refreshOllamaStatus: () => Promise<void>;
+
+    // TRACE-010 Economy, Banking, Employment & Commerce Actions
+    transferBankFunds: (
+        fromAccountId: string,
+        toAccountId: string,
+        amount: number,
+        memo?: string,
+    ) => { ok: boolean; message: string };
+    payBillNow: (expenseId: string) => { ok: boolean; message: string };
+    claimReliefAssistance: () => { ok: boolean; message: string };
+    purchaseProductInShop: (productId: string, quantity?: number) => { ok: boolean; message: string };
+    applyForJobOffer: (offerId: string) => { ok: boolean; message: string };
+    requestLeaveDay: () => { ok: boolean; message: string };
+    resignJobContract: () => { ok: boolean; message: string };
+    openShopModal: (shopId: ShopId) => void;
+    openNovaBankWorkstation: () => void;
 }
 
 function toSavePayload(state: GameState): SaveGameData {
+    const authoritativeNc = getAuthoritativePlayerCreditsNc(state.economy);
     return {
-        version: 6,
+        version: 8,
         characterId: state.characterId,
         employeeId: state.employeeId || DEFAULT_EMPLOYEE_ID,
         playerName: state.playerName,
@@ -348,7 +424,7 @@ function toSavePayload(state: GameState): SaveGameData {
         skillPoints: state.skillPoints,
         unlockedSkills: state.unlockedSkills,
         unlockedAbilities: state.unlockedAbilities,
-        credits: state.credits,
+        credits: authoritativeNc,
         reputation: state.reputation,
         currentMap: state.currentMap,
         playerPosition: state.playerPosition,
@@ -384,6 +460,8 @@ function toSavePayload(state: GameState): SaveGameData {
         rbacPolicyOverrides: state.rbacPolicyOverrides,
         firewallRuleOverrides: state.firewallRuleOverrides,
         detectionProgress: state.detectionProgress,
+        livingWorld: state.livingWorld,
+        economy: state.economy,
         updatedAt: new Date().toISOString(),
     };
 }
@@ -555,6 +633,22 @@ function scheduleCloudCheckpointSync(
 }
 
 function mapSavedToPlayingState(saved: SaveGameData): Partial<GameState> {
+    const caughtUpWorld = applyOfflineCatchup(sanitizeLivingWorldState(saved.livingWorld));
+    const baseEco = resolveAuthoritativeBalanceOrRepair(
+        saved.economy as EconomySimulationState,
+        saved.credits,
+        saved.career,
+        saved.rank,
+        saved.employeeId || DEFAULT_EMPLOYEE_ID,
+    );
+    const ecoStep = stepEconomySimulation(baseEco, caughtUpWorld.clock, {
+        career: saved.career,
+        rankTitle: saved.rank,
+        currentMap: saved.currentMap,
+        agents: caughtUpWorld.agents,
+    });
+    const authoritativeCredits = getAuthoritativePlayerCreditsNc(ecoStep.economy);
+
     return {
         screen: 'playing',
         savedPreview: saved,
@@ -570,7 +664,7 @@ function mapSavedToPlayingState(saved: SaveGameData): Partial<GameState> {
         skillPoints: saved.skillPoints,
         unlockedSkills: [...saved.unlockedSkills],
         unlockedAbilities: [...saved.unlockedAbilities],
-        credits: saved.credits,
+        credits: authoritativeCredits,
         reputation: {
             ...saved.reputation,
             npcRelationships: { ...saved.reputation.npcRelationships },
@@ -600,6 +694,12 @@ function mapSavedToPlayingState(saved: SaveGameData): Partial<GameState> {
         terminalHistoryByWorkstation: { ...saved.terminalHistoryByWorkstation },
         workstationNotes: { ...saved.workstationNotes },
         notifications: saved.notifications.map((n) => ({ ...n })),
+        livingWorld: {
+            ...caughtUpWorld,
+            agents: ecoStep.agents,
+        },
+        economy: ecoStep.economy,
+        activeShopId: null,
         activeWorkstationId: null,
         lastOpenAppsByWorkstation: { ...saved.lastOpenAppsByWorkstation },
         pythonExercises: { ...saved.pythonExercises },
@@ -671,6 +771,17 @@ export const useGameStore = create<GameState>((set, get) => ({
     rbacPolicyOverrides: {},
     firewallRuleOverrides: {},
     detectionProgress: {},
+    livingWorld: createInitialLivingWorldState(),
+    economy: createInitialEconomyState(),
+    activeShopId: null,
+    activeCitizenChatId: null,
+    citizenChatBusy: false,
+    ollamaStatus: {
+        reachable: false,
+        model: 'qwen2.5-coder:7b',
+        serverAiEnabled: false,
+        latencyMs: 0,
+    },
 
     activeOverlay: 'none',
     activeDialogue: null,
@@ -1573,8 +1684,41 @@ export const useGameStore = create<GameState>((set, get) => ({
 
     grantReward: (txId, source, bundle) => {
         const current = get();
-        const res = grantRewardBundle(toRewardTargetState(current), txId, source, bundle);
+        // Purchased Victor's Electronics workstation peripherals grant real XP bonuses on missions
+        const isAssignment =
+            txId.startsWith('py_') ||
+            txId.startsWith('sec_') ||
+            source.toLowerCase().includes('mission') ||
+            source.toLowerCase().includes('eco_');
+        let bonusXp = 0;
+        if (isAssignment && (bundle.xp ?? 0) > 0) {
+            if (current.collectedItems.includes('external_mechanical_keyboard')) bonusXp += 10;
+            if (current.collectedItems.includes('laptop_ram_thermal_kit')) bonusXp += 15;
+            if (
+                current.career === 'cybersecurity_engineer' &&
+                current.collectedItems.includes('networking_study_kit')
+            ) {
+                bonusXp += 15;
+            }
+        }
+        const effectiveBundle =
+            bonusXp > 0 ? { ...bundle, xp: (bundle.xp ?? 0) + bonusXp } : bundle;
+
+        const res = grantRewardBundle(toRewardTargetState(current), txId, source, effectiveBundle);
         if (!res.applied) return false;
+
+        const creditDelta = Math.max(0, Math.round(effectiveBundle.credits ?? 0));
+        const nextEconomy =
+            creditDelta > 0
+                ? recordMissionRewardCredit(current.economy, {
+                      txId,
+                      amount: creditDelta,
+                      description: `Mission / Quest Reward: ${source}`,
+                      day: current.livingWorld.clock.day,
+                      worldMinute: getTotalWorldMinutes(current.livingWorld.clock),
+                  })
+                : current.economy;
+        const authoritativeCredits = getAuthoritativePlayerCreditsNc(nextEconomy);
 
         set({
             level: res.nextState.level,
@@ -1583,7 +1727,8 @@ export const useGameStore = create<GameState>((set, get) => ({
             totalXp: res.nextState.totalXp,
             rank: res.nextState.rank,
             skillPoints: res.nextState.skillPoints,
-            credits: res.nextState.credits,
+            credits: authoritativeCredits,
+            economy: nextEconomy,
             unlockedAbilities: res.nextState.unlockedAbilities,
             unlockedMissions: res.nextState.unlockedMissions,
             questStates: res.nextState.questStates,
@@ -1685,6 +1830,11 @@ export const useGameStore = create<GameState>((set, get) => ({
 
     interactWithWorkstation: (mapId) => {
         const state = get();
+        if (mapId === 'novabank') {
+            get().completeObjective('eco001_visit_novabank');
+            get().openWorkstation('ws_novabank_kiosk');
+            return;
+        }
         const careerDef = CAREERS[state.career];
 
         if (!state.completedObjectives.includes('speak_to_colleague')) {
@@ -2857,6 +3007,39 @@ export const useGameStore = create<GameState>((set, get) => ({
             }
         }
 
+        if (effects.sleepToMorning) {
+            get().sleepUntilMorning();
+        }
+
+        if (effects.openCitizenChat) {
+            const targetCitizen = effects.openCitizenChat;
+            queueMicrotask(() => {
+                get().openCitizenChat(targetCitizen);
+            });
+        }
+
+        if (effects.openShop) {
+            const targetShop = effects.openShop;
+            queueMicrotask(() => {
+                get().openShopModal(targetShop);
+            });
+        }
+
+        if (effects.openNovaBank) {
+            queueMicrotask(() => {
+                get().openNovaBankWorkstation();
+            });
+        }
+
+        if (effects.resolveEco003) {
+            set({
+                economy: {
+                    ...get().economy,
+                    eco003DiscrepancyResolved: true,
+                },
+            });
+        }
+
         const saved = toSavePayload(get());
         writeScopedCache(get(), saved);
         set({ savedPreview: saved });
@@ -3036,6 +3219,551 @@ export const useGameStore = create<GameState>((set, get) => ({
             scheduleCloudCheckpointSync(get, set, true);
         }
         return ok;
+    },
+
+    tickLivingWorld: (deltaMinutes = 1) => {
+        const state = get();
+        if (state.screen !== 'playing' || state.livingWorld.clock.paused) return;
+
+        const preset = state.settings.livingWorldPreset ?? 'balanced';
+        const aiEnabled = state.settings.aiInferenceEnabled !== false;
+        const budget = state.settings.lowResourceMode
+            ? 0
+            : (state.settings.backgroundDecisionBudget ?? 2);
+
+        const { nextState, queuedDecisionCitizenId } = stepLivingWorldMinutes(
+            state.livingWorld,
+            deltaMinutes,
+            {
+                preset,
+                aiEnabled,
+                backgroundBudgetPerMin: budget,
+            },
+        );
+        const ecoStep = stepEconomySimulation(state.economy, nextState.clock, {
+            career: state.career,
+            rankTitle: state.rank,
+            currentMap: state.currentMap,
+            agents: nextState.agents,
+        });
+        const authoritativeCredits = getAuthoritativePlayerCreditsNc(ecoStep.economy);
+        set({
+            livingWorld: {
+                ...nextState,
+                agents: ecoStep.agents,
+            },
+            economy: ecoStep.economy,
+            credits: authoritativeCredits,
+            toastMessage: ecoStep.notifications[0] ?? state.toastMessage,
+        });
+        if (ecoStep.economy.payrollRecords.length > 0) {
+            get().completeObjective('eco001_receive_salary');
+        }
+
+        if (queuedDecisionCitizenId && aiEnabled && preset !== 'economy') {
+            const nowMs = Date.now();
+            const agent = nextState.agents[queuedDecisionCitizenId];
+            const engine = new AgentDecisionEngine();
+            const reqPayload = engine.buildRequest({
+                requestId: `bg_${queuedDecisionCitizenId}_${nowMs}`,
+                agent,
+                clock: nextState.clock,
+                priority: 'background',
+            });
+
+            // Mark throttle window immediately so concurrent ticks never burst
+            set({
+                livingWorld: {
+                    ...get().livingWorld,
+                    lastBackgroundInferenceAtMs: nowMs,
+                    recentBackgroundTimestampsMs: [
+                        ...get().livingWorld.recentBackgroundTimestampsMs.filter(
+                            (t) => nowMs - t < 60_000,
+                        ),
+                        nowMs,
+                    ],
+                },
+            });
+
+            void fetch('/api/living-world/decide', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    enableAi: true,
+                    ...reqPayload,
+                }),
+            })
+                .then((r) => (r.ok ? r.json() : null))
+                .then((data) => {
+                    if (!data?.proposal) return;
+                    const cur = get();
+                    const curAgent = cur.livingWorld.agents[queuedDecisionCitizenId];
+                    const applied = applyValidatedProposal(
+                        curAgent,
+                        cur.livingWorld.economy,
+                        cur.livingWorld.clock,
+                        data.proposal,
+                    );
+                    const totalMin = getTotalWorldMinutes(cur.livingWorld.clock);
+                    const evRes = appendWorldEvent(cur.livingWorld.events, {
+                        kind: data.fallbackTriggered ? 'ai_fallback_used' : 'ai_decision_applied',
+                        agentId: queuedDecisionCitizenId,
+                        title: `${curAgent.name}: ${data.proposal.actionType}`,
+                        summary: data.proposal.intent,
+                        worldMinute: totalMin,
+                        day: cur.livingWorld.clock.day,
+                    });
+                    set({
+                        livingWorld: {
+                            ...cur.livingWorld,
+                            agents: {
+                                ...cur.livingWorld.agents,
+                                [queuedDecisionCitizenId]: applied.agent,
+                            },
+                            economy: applied.ledger,
+                            events: evRes.events,
+                        },
+                    });
+                })
+                .catch(() => {
+                    // Fail silently; simulation continues deterministically
+                });
+        }
+    },
+
+    toggleWorldClockPaused: () => {
+        const cur = get().livingWorld;
+        const paused = !cur.clock.paused;
+        set({
+            livingWorld: {
+                ...cur,
+                clock: {
+                    ...cur.clock,
+                    paused,
+                    lastSimulatedAtIso: new Date().toISOString(),
+                },
+            },
+            toastMessage: paused ? 'World Clock Paused' : 'World Clock Running',
+        });
+    },
+
+    sleepUntilMorning: () => {
+        const state = get();
+        const wasPaused = state.livingWorld.clock.paused;
+        const deltaMins = computeMinutesUntilMorning(state.livingWorld.clock, 7);
+        const workingWorld = wasPaused
+            ? {
+                  ...state.livingWorld,
+                  clock: { ...state.livingWorld.clock, paused: false },
+              }
+            : state.livingWorld;
+
+        const stepped = stepLivingWorldMinutes(workingWorld, deltaMins, {
+            preset: 'economy',
+            aiEnabled: false,
+        }).nextState;
+
+        const totalMin = getTotalWorldMinutes(stepped.clock);
+        const evRes = appendWorldEvent(stepped.events, {
+            kind: 'time_advanced',
+            title: 'Rested Until Morning',
+            summary: `Rested through the night. Now ${formatWorldClock(stepped.clock)}.`,
+            worldMinute: totalMin,
+            day: stepped.clock.day,
+        });
+
+        const ecoStep = stepEconomySimulation(state.economy, stepped.clock, {
+            career: state.career,
+            rankTitle: state.rank,
+            currentMap: state.currentMap,
+            agents: stepped.agents,
+        });
+        const authoritativeCredits = getAuthoritativePlayerCreditsNc(ecoStep.economy);
+
+        set({
+            livingWorld: {
+                ...stepped,
+                agents: ecoStep.agents,
+                clock: { ...stepped.clock, paused: wasPaused },
+                events: evRes.events,
+            },
+            economy: ecoStep.economy,
+            credits: authoritativeCredits,
+            toastMessage:
+                ecoStep.notifications[0] ??
+                `Woke up rested: ${formatWorldClock(stepped.clock)}`,
+        });
+        if (ecoStep.economy.payrollRecords.length > 0) {
+            get().completeObjective('eco001_receive_salary');
+        }
+        playSfx('pickup');
+        const saved = toSavePayload(get());
+        writeScopedCache(get(), saved);
+        set({ savedPreview: saved });
+        scheduleCloudCheckpointSync(get, set, true);
+    },
+
+    openCitizenChat: (citizenId) => {
+        const profile = CITIZEN_PROFILES[citizenId];
+        if (!profile) return;
+        playSfx('ui_click');
+        set({
+            activeOverlay: 'citizen_chat',
+            activeCitizenChatId: citizenId,
+            activeDialogue: null,
+            currentDialogueNodeId: null,
+            dialogueOnCompleteCallback: null,
+        });
+        get().discoverNpc(profile.npcId);
+    },
+
+    closeCitizenChat: () => {
+        playSfx('ui_click');
+        set({
+            activeOverlay: 'none',
+            activeCitizenChatId: null,
+            citizenChatBusy: false,
+        });
+    },
+
+    sendCitizenChatMessage: async (citizenId, text) => {
+        const cleanText = text.trim().slice(0, 260);
+        if (!cleanText) return;
+        const state = get();
+        const agent = state.livingWorld.agents[citizenId];
+        if (!agent) return;
+
+        const userMsg: CitizenConversationMessage = {
+            id: `msg_p_${Date.now()}`,
+            speaker: 'player',
+            speakerName: state.playerName || 'You',
+            text: cleanText,
+            createdAtIso: new Date().toISOString(),
+        };
+
+        const existingHistory = state.livingWorld.conversationsByAgent[citizenId] ?? [];
+        set({
+            citizenChatBusy: true,
+            livingWorld: {
+                ...state.livingWorld,
+                conversationsByAgent: {
+                    ...state.livingWorld.conversationsByAgent,
+                    [citizenId]: [...existingHistory, userMsg].slice(-16),
+                },
+            },
+        });
+
+        const engine = new AgentDecisionEngine();
+        const reqPayload = engine.buildRequest({
+            requestId: `chat_${citizenId}_${Date.now()}`,
+            agent,
+            clock: state.livingWorld.clock,
+            priority: 'interactive',
+            playerMessage: cleanText,
+            playerName: state.playerName,
+            playerCareerTitle: CAREERS[state.career].title,
+        });
+
+        let proposal = null;
+        let providerUsed: CitizenConversationMessage['provider'] = 'deterministic_fallback';
+
+        const aiEnabled = state.settings.aiInferenceEnabled !== false;
+        try {
+            const res = await fetch('/api/living-world/decide', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    enableAi: aiEnabled,
+                    ...reqPayload,
+                }),
+            });
+            if (res.ok) {
+                const json = (await res.json()) as {
+                    proposal?: typeof reqPayload extends never
+                        ? never
+                        : import('@/features/living-world/types').AgentProposal;
+                    provider?: CitizenConversationMessage['provider'];
+                };
+                if (json.proposal) {
+                    proposal = json.proposal;
+                    providerUsed = json.provider ?? 'deterministic_fallback';
+                }
+            }
+        } catch {
+            // Fall through cleanly to local fallback engine
+        }
+
+        if (!proposal) {
+            const fallbackOutcome = await engine.decideAndApply({
+                requestId: reqPayload.requestId,
+                agent,
+                ledger: state.livingWorld.economy,
+                clock: state.livingWorld.clock,
+                priority: 'interactive',
+                usePrimaryAi: false,
+                playerMessage: cleanText,
+                playerName: state.playerName,
+                playerCareerTitle: CAREERS[state.career].title,
+            });
+            proposal = fallbackOutcome.proposal;
+            providerUsed = 'deterministic_fallback';
+        }
+
+        const latest = get();
+        const latestAgent = latest.livingWorld.agents[citizenId];
+        const applied = applyValidatedProposal(
+            latestAgent,
+            latest.livingWorld.economy,
+            latest.livingWorld.clock,
+            proposal,
+            cleanText,
+        );
+
+        const replyMsg: CitizenConversationMessage = {
+            id: `msg_c_${Date.now()}`,
+            speaker: 'citizen',
+            speakerName: agent.name,
+            text: proposal.dialogue || proposal.intent,
+            actionSummary: `${proposal.actionType}: ${proposal.intent}`,
+            provider: providerUsed,
+            createdAtIso: new Date().toISOString(),
+        };
+
+        const curHistory = latest.livingWorld.conversationsByAgent[citizenId] ?? [];
+        set({
+            citizenChatBusy: false,
+            livingWorld: {
+                ...latest.livingWorld,
+                agents: {
+                    ...latest.livingWorld.agents,
+                    [citizenId]: applied.agent,
+                },
+                economy: applied.ledger,
+                conversationsByAgent: {
+                    ...latest.livingWorld.conversationsByAgent,
+                    [citizenId]: [...curHistory, replyMsg].slice(-16),
+                },
+            },
+        });
+
+        playSfx('dialogue_blip');
+        const saved = toSavePayload(get());
+        writeScopedCache(get(), saved);
+        set({ savedPreview: saved });
+        scheduleCloudCheckpointSync(get, set);
+
+        if (latest.authUser && latest.activeCloudCharacterId) {
+            void fetch('/api/living-world/memories', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    characterId: latest.activeCloudCharacterId,
+                    livingWorld: get().livingWorld,
+                }),
+            }).catch(() => {});
+        }
+    },
+
+    refreshOllamaStatus: async () => {
+        try {
+            const res = await fetch('/api/living-world/status', { cache: 'no-store' });
+            if (!res.ok) return;
+            const json = (await res.json()) as {
+                ollamaReachable?: boolean;
+                configuredModel?: string;
+                serverAiEnabled?: boolean;
+                latencyMs?: number;
+            };
+            set({
+                ollamaStatus: {
+                    reachable: Boolean(json.ollamaReachable),
+                    model: json.configuredModel ?? 'qwen2.5-coder:7b',
+                    serverAiEnabled: Boolean(json.serverAiEnabled),
+                    latencyMs: json.latencyMs ?? 0,
+                },
+            });
+        } catch {
+            // Keep offline indicator cleanly
+        }
+    },
+
+    transferBankFunds: (fromAccountId, toAccountId, amount, memo) => {
+        const state = get();
+        const res = transferBetweenOwnedPlayerAccounts(state.economy, {
+            fromAccountId,
+            toAccountId,
+            amount,
+            day: state.livingWorld.clock.day,
+            worldMinute: getTotalWorldMinutes(state.livingWorld.clock),
+            memo,
+        });
+        if (!res.applied) {
+            return { ok: false, message: res.reason ?? 'Transfer declined.' };
+        }
+        const nextCredits = getAuthoritativePlayerCreditsNc(res.state);
+        set({
+            economy: res.state,
+            credits: nextCredits,
+            toastMessage: `Transferred ${amount.toLocaleString()} NC`,
+        });
+        playSfx('pickup');
+        if (toAccountId === 'acct_player_savings') {
+            get().completeObjective('eco001_transfer_savings');
+        }
+        const saved = toSavePayload(get());
+        writeScopedCache(get(), saved);
+        set({ savedPreview: saved });
+        scheduleCloudCheckpointSync(get, set);
+        return { ok: true, message: `Transferred ${amount.toLocaleString()} NC.` };
+    },
+
+    payBillNow: (expenseId) => {
+        const state = get();
+        const res = payScheduledExpenseManually(
+            state.economy,
+            expenseId,
+            state.livingWorld.clock.day,
+            getTotalWorldMinutes(state.livingWorld.clock),
+        );
+        if (!res.applied) {
+            return { ok: false, message: res.reason ?? 'Unable to pay scheduled bill.' };
+        }
+        const nextCredits = getAuthoritativePlayerCreditsNc(res.state);
+        set({ economy: res.state, credits: nextCredits });
+        playSfx('ui_click');
+        const saved = toSavePayload(get());
+        writeScopedCache(get(), saved);
+        set({ savedPreview: saved });
+        scheduleCloudCheckpointSync(get, set);
+        return { ok: true, message: 'Bill settled cleanly in Nova Credits (NC).' };
+    },
+
+    claimReliefAssistance: () => {
+        const state = get();
+        const res = claimNovaCityEmergencyAssistance(
+            state.economy,
+            state.livingWorld.clock.day,
+            getTotalWorldMinutes(state.livingWorld.clock),
+        );
+        if (!res.applied) {
+            return { ok: false, message: res.reason ?? 'Not eligible for assistance.' };
+        }
+        const nextCredits = getAuthoritativePlayerCreditsNc(res.state);
+        set({ economy: res.state, credits: nextCredits });
+        playSfx('pickup');
+        const saved = toSavePayload(get());
+        writeScopedCache(get(), saved);
+        set({ savedPreview: saved });
+        scheduleCloudCheckpointSync(get, set);
+        return { ok: true, message: 'Granted +500 NC Nova City Civic Assistance stipend.' };
+    },
+
+    purchaseProductInShop: (productId, quantity = 1) => {
+        const state = get();
+        const res = executeShopPurchase(state.economy, {
+            buyerAccountId: 'acct_player_checking',
+            productId,
+            quantity,
+            day: state.livingWorld.clock.day,
+            worldMinute: getTotalWorldMinutes(state.livingWorld.clock),
+        });
+        if (!res.applied || !res.product) {
+            return { ok: false, message: res.reason };
+        }
+        const nextCredits = getAuthoritativePlayerCreditsNc(res.state);
+        const syncedAgents = { ...state.livingWorld.agents };
+        if (syncedAgents.victor_hale) {
+            syncedAgents.victor_hale = {
+                ...syncedAgents.victor_hale,
+                balance:
+                    res.state.accounts[state.economy.citizenProfiles.victor_hale?.checkingAccountId ?? '']
+                        ?.balance ?? syncedAgents.victor_hale.balance,
+            };
+        }
+        set({
+            economy: res.state,
+            credits: nextCredits,
+            livingWorld: {
+                ...state.livingWorld,
+                agents: syncedAgents,
+            },
+            toastMessage: res.reason,
+        });
+        get().collectItem(res.product.itemId, quantity);
+        if (
+            res.product.productId === 'prod_ve_monitor' ||
+            res.product.productId === 'prod_ve_keyboard'
+        ) {
+            get().completeObjective('eco002_buy_upgrade');
+        }
+        const saved = toSavePayload(get());
+        writeScopedCache(get(), saved);
+        set({ savedPreview: saved });
+        scheduleCloudCheckpointSync(get, set, true);
+        return { ok: true, message: res.reason };
+    },
+
+    applyForJobOffer: (offerId) => {
+        const state = get();
+        const res = applyAndAcceptCareerHubOffer(
+            state.economy,
+            offerId,
+            state.level,
+            state.unlockedSkills,
+            state.livingWorld.clock.day,
+        );
+        if (!res.applied) {
+            return { ok: false, message: res.reason };
+        }
+        set({ economy: res.state, toastMessage: res.reason });
+        playSfx('quest_step');
+        const saved = toSavePayload(get());
+        writeScopedCache(get(), saved);
+        set({ savedPreview: saved });
+        scheduleCloudCheckpointSync(get, set);
+        return { ok: true, message: res.reason };
+    },
+
+    requestLeaveDay: () => {
+        const state = get();
+        const res = requestApprovedLeaveDay(state.economy);
+        if (!res.applied) {
+            return { ok: false, message: res.reason };
+        }
+        set({ economy: res.state });
+        const saved = toSavePayload(get());
+        writeScopedCache(get(), saved);
+        set({ savedPreview: saved });
+        return { ok: true, message: res.reason };
+    },
+
+    resignJobContract: () => {
+        const state = get();
+        const res = resignCurrentEmployment(state.economy);
+        if (!res.applied) {
+            return { ok: false, message: res.reason };
+        }
+        set({ economy: res.state });
+        const saved = toSavePayload(get());
+        writeScopedCache(get(), saved);
+        set({ savedPreview: saved });
+        return { ok: true, message: res.reason };
+    },
+
+    openShopModal: (shopId) => {
+        playSfx('ui_click');
+        set({
+            activeOverlay: 'shop',
+            activeShopId: shopId,
+            activeDialogue: null,
+            currentDialogueNodeId: null,
+            dialogueOnCompleteCallback: null,
+        });
+    },
+
+    openNovaBankWorkstation: () => {
+        get().completeObjective('eco001_visit_novabank');
+        get().openWorkstation('ws_novabank_kiosk');
     },
 }));
 

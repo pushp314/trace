@@ -234,7 +234,7 @@ test.describe('TRACE-004 TRACE OS Workstations & Virtual Applications', () => {
             const raw = window.localStorage.getItem('trace_save_v6');
             return raw ? JSON.parse(raw) : null;
         });
-        expect(savedAfterReload?.version).toBe(6);
+        expect(savedAfterReload?.version).toBeGreaterThanOrEqual(6);
         expect(savedAfterReload?.virtualFileEdits['/home/intern/engineering/report.py']).toContain(
             'Fixed type conversion comment',
         );

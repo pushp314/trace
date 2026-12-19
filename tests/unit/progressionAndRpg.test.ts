@@ -270,7 +270,7 @@ describe('QuestEngine, SkillTreeEngine, InventoryEngine, EvidenceEngine & Reward
         window.localStorage.setItem(V2_SAVE_STORAGE_KEY, JSON.stringify(v2Save));
         const migrated = migrateSaveData(v2Save);
         expect(migrated).not.toBeNull();
-        expect(migrated?.version).toBe(6);
+        expect(migrated?.version).toBe(8);
         expect(migrated?.level).toBe(3);
         expect(migrated?.skillPoints).toBe(2);
         expect(migrated?.collectedItems).toContain('starter_security_notebook');

@@ -3,6 +3,8 @@ import type {
     WorkstationId,
     WorkstationNotification,
 } from '@/features/trace-os/types/traceOs';
+import type { EconomySimulationState } from '@/features/economy/types';
+import type { CitizenId, LivingWorldPreset, LivingWorldState } from '@/features/living-world/types';
 
 export type CareerId = 'python_engineer' | 'cybersecurity_engineer';
 
@@ -14,7 +16,14 @@ export type MapId =
     | 'acme_reception'
     | 'engineering_dept'
     | 'security_dept'
-    | 'forensics_lab';
+    | 'forensics_lab'
+    | 'residence_chen'
+    | 'residence_brooks'
+    | 'residence_hale_shop'
+    | 'residence_bennett'
+    | 'residence_mercer'
+    | 'novabank'
+    | 'novamart';
 
 export type ObjectiveId =
     | 'collect_employee_id'
@@ -53,7 +62,18 @@ export type ItemId =
     | 'tool_data_validator'
     | 'tool_record_comparator'
     | 'tool_permission_auditor'
-    | 'tool_architecture_reviewer';
+    | 'tool_architecture_reviewer'
+    | 'novamart_bento_meal'
+    | 'sparkling_cold_brew'
+    | 'fresh_groceries_basket'
+    | 'household_essentials_pack'
+    | 'archival_stationery_pad'
+    | 'external_mechanical_keyboard'
+    | 'auxiliary_monitor_24'
+    | 'portable_nvme_drive'
+    | 'engineering_notebook_pro'
+    | 'laptop_ram_thermal_kit'
+    | 'networking_study_kit';
 
 export type MissionId = 'py_001' | 'py_002' | 'py_003' | 'sec_001' | 'sec_002' | 'sec_003';
 
@@ -95,7 +115,10 @@ export type ActiveOverlay =
     | 'settings'
     | 'workstation_brief'
     | 'trace_os'
-    | 'chapter_complete';
+    | 'chapter_complete'
+    | 'citizen_chat'
+    | 'dev_diagnostics'
+    | 'shop';
 
 export type AppScreen = 'menu' | 'character_select' | 'playing';
 
@@ -128,6 +151,14 @@ export interface GameSettings {
     musicVolume: number;
     ambienceEnabled: boolean;
     voiceNarrationEnabled?: boolean;
+    voiceVolume?: number;
+    voiceRate?: number;
+    preferredVoiceUri?: string;
+    livingWorldPreset?: LivingWorldPreset;
+    aiInferenceEnabled?: boolean;
+    simulationSpeed?: 0.5 | 1 | 2;
+    backgroundDecisionBudget?: number;
+    lowResourceMode?: boolean;
     textSpeed: 'normal' | 'fast';
     typewriterEnabled: boolean;
     reducedMotion: boolean;
@@ -438,7 +469,7 @@ export interface DetectionExerciseProgressRecord {
 }
 
 export interface SaveGameData {
-    version: 6;
+    version: 6 | 7 | 8;
     characterId: string;
     employeeId: string;
     playerName: string;
@@ -487,6 +518,8 @@ export interface SaveGameData {
     rbacPolicyOverrides: Record<string, RbacPolicyRuleOverride>;
     firewallRuleOverrides: Record<string, FirewallRuleOverride>;
     detectionProgress: Record<string, DetectionExerciseProgressRecord>;
+    livingWorld?: LivingWorldState;
+    economy?: EconomySimulationState;
     updatedAt: string;
 }
 
@@ -609,6 +642,11 @@ export interface DialogueEffects {
     recordChoiceId?: string;
     rewardBundle?: RewardBundle;
     rewardTxId?: string;
+    openCitizenChat?: CitizenId;
+    sleepToMorning?: boolean;
+    openShop?: 'shop_victor' | 'shop_novamart';
+    openNovaBank?: boolean;
+    resolveEco003?: boolean;
 }
 
 export interface DialogueChoice {

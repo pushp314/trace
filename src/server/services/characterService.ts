@@ -129,7 +129,7 @@ export async function createCharacterForUser(
             data: {
                 characterId: character.id,
                 slot: 'primary',
-                schemaVersion: 6,
+                schemaVersion: initialSave.version,
                 snapshot: initialSave as unknown as object,
                 revision: 1,
             },

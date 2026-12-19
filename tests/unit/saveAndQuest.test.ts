@@ -44,7 +44,10 @@ describe('localSave v2 migration & 12-objective quest progression', () => {
         expect(writeLocalSave(save)).toBe(true);
 
         const loaded = loadLocalSave();
-        expect(loaded?.version).toBe(6);
+        expect(loaded?.version).toBe(8);
+        expect(loaded?.livingWorld?.clock.day).toBe(1);
+        expect(loaded?.economy?.currencyCode).toBe('NC');
+        expect(Object.keys(loaded?.livingWorld?.agents ?? {})).toHaveLength(5);
         expect(loaded?.playerName).toBe('Jordan');
         expect(loaded?.currentMap).toBe('apartment');
 
@@ -79,7 +82,7 @@ describe('localSave v2 migration & 12-objective quest progression', () => {
         window.localStorage.setItem(LEGACY_SAVE_STORAGE_KEY, JSON.stringify(legacySave));
         const migrated = loadLocalSave();
         expect(migrated).not.toBeNull();
-        expect(migrated?.version).toBe(6);
+        expect(migrated?.version).toBe(8);
         expect(migrated?.currentMap).toBe('apartment');
         expect(migrated?.completedObjectives).toEqual([
             'collect_employee_id',
@@ -92,9 +95,22 @@ describe('localSave v2 migration & 12-objective quest progression', () => {
 
         window.localStorage.setItem(SAVE_STORAGE_KEY, 'not-json');
         // Recovers from legacy key if primary save is corrupted, then returns null when all corrupted
-        expect(loadLocalSave()?.version).toBe(6);
+        expect(loadLocalSave()?.version).toBe(8);
         window.localStorage.removeItem(LEGACY_SAVE_STORAGE_KEY);
         expect(loadLocalSave()).toBeNull();
+
+        const v6Save = {
+            ...createInitialSave('Robin', 'python_engineer'),
+            version: 6,
+            credits: 425,
+        };
+        delete (v6Save as { livingWorld?: unknown }).livingWorld;
+        delete (v6Save as { economy?: unknown }).economy;
+        const migratedV6 = migrateSaveData(v6Save);
+        expect(migratedV6?.version).toBe(8);
+        expect(migratedV6?.credits).toBe(425);
+        expect(migratedV6?.economy?.accounts.acct_player_checking?.balance).toBe(425);
+        expect(Object.keys(migratedV6?.livingWorld?.agents ?? {})).toHaveLength(5);
     });
 
     it('completes the full 12-objective opening story for Python Engineer and prevents duplicate XP', () => {

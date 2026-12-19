@@ -8,6 +8,7 @@ import {
     BookOpen,
     CheckCircle2,
     Circle,
+    Clock,
     Cloud,
     CloudOff,
     Compass,
@@ -15,7 +16,10 @@ import {
     HardDrive,
     MapPin,
     Maximize2,
+    MessageSquare,
     Minimize2,
+    Pause,
+    Play,
     RefreshCw,
     Save,
     Settings,
@@ -29,14 +33,18 @@ import { WORLD_MAPS } from '@/content/maps/worldMaps';
 import { OPENING_QUEST, QUESTS_BY_ID } from '@/content/quests/openingQuest';
 import { TraceOsMessagesModal } from '@/components/computer/TraceOsMessagesModal';
 import { WorkstationBriefModal } from '@/components/computer/WorkstationBriefModal';
+import { CitizenChatModal } from '@/components/dialogue/CitizenChatModal';
 import { DialogueBox } from '@/components/dialogue/DialogueBox';
 import { ChapterCompleteModal } from '@/components/game/ChapterCompleteModal';
+import { DevDiagnosticsModal } from '@/components/game/DevDiagnosticsModal';
 import { SettingsModal } from '@/components/game/SettingsModal';
+import { ShopModal } from '@/components/game/ShopModal';
 import { EvidenceBoardModal } from '@/components/investigation/EvidenceBoardModal';
 import { InventoryModal } from '@/components/investigation/InventoryModal';
 import { JournalModal } from '@/components/investigation/JournalModal';
 import { ProfileModal } from '@/components/investigation/ProfileModal';
 import { SkillTreeModal } from '@/components/investigation/SkillTreeModal';
+import { formatWorldClock } from '@/features/living-world/WorldClock';
 import { stopSpeechNarration } from '@/lib/audio/voice';
 import {
     isFullscreenActive,
@@ -65,6 +73,7 @@ export function GameHud() {
     const activeOverlay = useGameStore((s) => s.activeOverlay);
     const activeWorkstationId = useGameStore((s) => s.activeWorkstationId);
     const storyProgress = useGameStore((s) => s.storyProgress);
+    const livingWorld = useGameStore((s) => s.livingWorld);
     const settings = useGameStore((s) => s.settings);
     const toastMessage = useGameStore((s) => s.toastMessage);
     const interactionPrompt = useGameStore((s) => s.interactionPrompt);
@@ -79,6 +88,9 @@ export function GameHud() {
     const saveNow = useGameStore((s) => s.saveNow);
     const retryCloudSync = useGameStore((s) => s.retryCloudSync);
     const updateSettings = useGameStore((s) => s.updateSettings);
+    const tickLivingWorld = useGameStore((s) => s.tickLivingWorld);
+    const toggleWorldClockPaused = useGameStore((s) => s.toggleWorldClockPaused);
+    const openCitizenChat = useGameStore((s) => s.openCitizenChat);
 
     const [fullscreen, setFullscreen] = useState(false);
 
@@ -88,6 +100,26 @@ export function GameHud() {
         document.addEventListener('fullscreenchange', onFs);
         return () => document.removeEventListener('fullscreenchange', onFs);
     }, []);
+
+    // Lightweight Living World Clock scheduler (runs 1 game min every 2s * speed while exploring)
+    useEffect(() => {
+        if (livingWorld.clock.paused || activeOverlay !== 'none') return;
+        const speed = settings.simulationSpeed ?? 1;
+        const intervalMs = Math.max(
+            400,
+            Math.round((livingWorld.clock.secondsPerGameMinute * 1000) / speed),
+        );
+        const timer = window.setInterval(() => {
+            tickLivingWorld(1);
+        }, intervalMs);
+        return () => window.clearInterval(timer);
+    }, [
+        livingWorld.clock.paused,
+        livingWorld.clock.secondsPerGameMinute,
+        activeOverlay,
+        settings.simulationSpeed,
+        tickLivingWorld,
+    ]);
 
     const careerDef = CAREERS[career];
     const mapDef = WORLD_MAPS[currentMap];
@@ -154,6 +186,13 @@ export function GameHud() {
             } else if (e.key === 'b' || e.key === 'B') {
                 e.preventDefault();
                 toggleOverlay('evidence');
+            } else if (e.key === 'l' || e.key === 'L') {
+                e.preventDefault();
+                if (activeOverlay === 'citizen_chat') {
+                    closeOverlay();
+                } else {
+                    openCitizenChat('maya_chen');
+                }
             } else if (e.key === 'F11') {
                 e.preventDefault();
                 void toggleDocumentFullscreen().then(setFullscreen);
@@ -165,7 +204,7 @@ export function GameHud() {
 
         window.addEventListener('keydown', onKeyDown);
         return () => window.removeEventListener('keydown', onKeyDown);
-    }, [activeOverlay, toggleOverlay, setOverlay, closeOverlay]);
+    }, [activeOverlay, toggleOverlay, setOverlay, closeOverlay, openCitizenChat]);
 
     return (
         <div className="pointer-events-none fixed inset-0 z-20 flex flex-col justify-between p-3">
@@ -181,7 +220,12 @@ export function GameHud() {
                         <span className="border border-amber/60 bg-amber/15 px-1.5 py-0.5 font-mono text-[10px] text-amber">
                             Lv. {level}
                         </span>
-                        <span className="font-mono text-[10px] text-sand">{credits} Cr</span>
+                        <span
+                            data-testid="hud-funds-badge"
+                            className="border border-teal/50 bg-[#0F1B23] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-teal"
+                        >
+                            {credits.toLocaleString()} NC
+                        </span>
                         {skillPoints > 0 && (
                             <span
                                 data-testid="hud-sp-badge"
@@ -215,6 +259,36 @@ export function GameHud() {
                             <MapPin className="h-3 w-3 shrink-0" />
                             <span>{mapDef.displayName}</span>
                         </span>
+                    </div>
+                    <div
+                        data-testid="hud-world-clock"
+                        className="mt-1 flex items-center justify-between gap-2 border-t border-cream/10 pt-1 font-mono text-[11px] text-teal"
+                    >
+                        <span className="flex items-center gap-1">
+                            <Clock className="h-3 w-3 shrink-0" />
+                            <span>{formatWorldClock(livingWorld.clock)}</span>
+                        </span>
+                        <button
+                            type="button"
+                            data-testid="hud-clock-toggle-btn"
+                            onClick={toggleWorldClockPaused}
+                            aria-label={
+                                livingWorld.clock.paused
+                                    ? 'Resume world clock'
+                                    : 'Pause world clock'
+                            }
+                            className="flex items-center gap-1 border border-cream/25 bg-slate/80 px-1.5 py-0.5 text-[10px] text-cream hover:border-amber hover:text-amber"
+                        >
+                            {livingWorld.clock.paused ? (
+                                <>
+                                    <Play className="h-2.5 w-2.5" /> Resume
+                                </>
+                            ) : (
+                                <>
+                                    <Pause className="h-2.5 w-2.5" /> Pause
+                                </>
+                            )}
+                        </button>
                     </div>
                     <div
                         data-testid="hud-sync-status"
@@ -379,6 +453,15 @@ export function GameHud() {
                         </button>
                         <button
                             type="button"
+                            data-testid="hud-citizens-btn"
+                            onClick={() => openCitizenChat('maya_chen')}
+                            className="flex items-center gap-1 border border-cream/35 bg-[#0F1C24]/92 px-2.5 py-1 font-sans text-xs font-medium text-teal transition hover:border-amber hover:text-amber"
+                        >
+                            <MessageSquare className="h-3.5 w-3.5" />
+                            <span>Citizens [L]</span>
+                        </button>
+                        <button
+                            type="button"
                             data-testid="hud-voice-btn"
                             aria-label="Toggle voice read aloud"
                             onClick={() => {
@@ -489,7 +572,10 @@ export function GameHud() {
             {activeOverlay === 'evidence' && <EvidenceBoardModal />}
             <WorkstationBriefModal />
             {activeOverlay === 'trace_os' && activeWorkstationId && <TraceOsDesktop />}
+            {activeOverlay === 'citizen_chat' && <CitizenChatModal />}
+            <ShopModal />
             {activeOverlay === 'chapter_complete' && <ChapterCompleteModal />}
+            {process.env.NODE_ENV === 'development' && <DevDiagnosticsModal />}
             {activeOverlay === 'settings' && <SettingsModal inGame onClose={closeOverlay} />}
         </div>
     );

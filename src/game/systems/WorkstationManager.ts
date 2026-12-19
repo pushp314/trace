@@ -14,7 +14,16 @@ export const WORKSTATIONS: Record<WorkstationId, WorkstationDefinition> = {
         userAccountLabel: 'personal@novacity.local',
         rootPath: '/home',
         homePath: '/home/user',
-        availableApps: ['messages', 'file_explorer', 'knowledge_base', 'journal', 'settings'],
+        availableApps: [
+            'messages',
+            'file_explorer',
+            'novabank',
+            'finance',
+            'careerhub',
+            'knowledge_base',
+            'journal',
+            'settings',
+        ],
         defaultOpenApps: ['messages'],
         welcomeBanner: 'TRACE OS Personal Session • Offline Local Sandbox',
     },
@@ -34,6 +43,10 @@ export const WORKSTATIONS: Record<WorkstationId, WorkstationDefinition> = {
             'terminal',
             'code_studio',
             'toolbox',
+            'novabank',
+            'finance',
+            'careerhub',
+            'commerce',
             'knowledge_base',
             'evidence',
             'journal',
@@ -67,6 +80,18 @@ export const WORKSTATIONS: Record<WorkstationId, WorkstationDefinition> = {
         defaultOpenApps: ['work_portal'],
         welcomeBanner: 'Acme Labs Security Operations • Deterministic Investigation Lab',
     },
+    ws_novabank_kiosk: {
+        id: 'ws_novabank_kiosk',
+        name: 'NovaBank Self-Service Kiosk',
+        hostname: 'NOVABANK-D01-KIOSK',
+        locationMapId: 'novabank',
+        userAccountLabel: 'customer@novabank.local',
+        rootPath: '/home',
+        homePath: '/home/user',
+        availableApps: ['novabank', 'finance', 'careerhub', 'commerce', 'knowledge_base', 'journal'],
+        defaultOpenApps: ['novabank'],
+        welcomeBanner: 'NovaBank District 01 • Encrypted Fictional Ledger Session',
+    },
 };
 
 export interface WorkstationAccessResult {
@@ -81,6 +106,9 @@ export class WorkstationManager {
     }
 
     static resolveForWorldTarget(targetId: string, mapId: MapId): WorkstationDefinition | null {
+        if (targetId === 'novabank_workstation' || mapId === 'novabank') {
+            return WORKSTATIONS.ws_novabank_kiosk;
+        }
         if (targetId === 'laptop_workstation' || mapId === 'apartment') {
             return WORKSTATIONS.ws_apartment_pc;
         }

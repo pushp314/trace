@@ -42,12 +42,23 @@ export function DialogueBox() {
             speakNarration(`${node.speaker} says: ${node.text}`, {
                 speaker: node.speaker,
                 fast: settings.textSpeed === 'fast',
+                volume: settings.voiceVolume ?? 0.9,
+                rate: settings.voiceRate ?? 1.0,
+                voiceUri: settings.preferredVoiceUri,
             });
         } else {
             stopSpeechNarration();
         }
         return () => stopSpeechNarration();
-    }, [node, voiceEnabled, settings.sfxEnabled, settings.textSpeed]);
+    }, [
+        node,
+        voiceEnabled,
+        settings.sfxEnabled,
+        settings.textSpeed,
+        settings.voiceVolume,
+        settings.voiceRate,
+        settings.preferredVoiceUri,
+    ]);
 
     useEffect(() => {
         if (!node) {
@@ -218,6 +229,9 @@ export function DialogueBox() {
                                     speakNarration(`${node.speaker} says: ${fullText}`, {
                                         speaker: node.speaker,
                                         fast: settings.textSpeed === 'fast',
+                                        volume: settings.voiceVolume ?? 0.9,
+                                        rate: settings.voiceRate ?? 1.0,
+                                        voiceUri: settings.preferredVoiceUri,
                                         manual: true,
                                     });
                                 }}

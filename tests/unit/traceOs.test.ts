@@ -233,7 +233,7 @@ describe('TRACE OS TerminalRegistry, WindowManager, Messages & Save v4 Migration
 
         const upgraded = migrateSaveData(v3Save);
         expect(upgraded).not.toBeNull();
-        expect(upgraded?.version).toBe(6);
+        expect(upgraded?.version).toBe(8);
         expect(upgraded?.unlockedSkills).toEqual(['py_data_types']);
         expect(upgraded?.trackedQuestId).toBe('py_001');
         expect(upgraded?.virtualFileEdits).toEqual({});

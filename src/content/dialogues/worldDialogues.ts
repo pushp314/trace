@@ -199,7 +199,18 @@ export const WORLD_DIALOGUES: Record<string, DialogueSequence> = {
                 speaker: 'Bed',
                 speakerRole: 'Apartment 4B',
                 portrait: PORTRAITS.system,
-                text: 'Still unmade from moving in last night. Orientation starts at 9:00 AM—time to get moving.',
+                text: 'Still unmade from moving in. You can rest here to advance the Living World clock cleanly to 07:30 AM tomorrow.',
+                choices: [
+                    {
+                        id: 'bed_sleep_advance',
+                        label: 'Sleep until 07:30 AM tomorrow (Advance World Clock)',
+                        effects: { sleepToMorning: true },
+                    },
+                    {
+                        id: 'bed_stay_awake',
+                        label: 'Stay awake and keep investigating',
+                    },
+                ],
             },
         },
     },
@@ -705,7 +716,18 @@ export const WORLD_DIALOGUES: Record<string, DialogueSequence> = {
                 speaker: 'Maya Chen',
                 speakerRole: 'Backend Engineer',
                 portrait: PORTRAITS.maya,
-                text: 'Your desk is southwest of here with the teal mat. PY-001 — The Broken Routine is waiting on your terminal!',
+                text: 'Your desk is southwest of here with the teal mat. Whenever you want a break from tickets, ask me openly about startup architecture or District 01.',
+                choices: [
+                    {
+                        id: 'maya_open_ai_chat',
+                        label: 'Have an open conversation with Maya',
+                        effects: { openCitizenChat: 'maya_chen' },
+                    },
+                    {
+                        id: 'maya_back_to_work',
+                        label: 'Back to the workstation',
+                    },
+                ],
             },
         },
     },
@@ -894,7 +916,18 @@ export const WORLD_DIALOGUES: Record<string, DialogueSequence> = {
                 speaker: 'Daniel Brooks',
                 speakerRole: 'Security Analyst',
                 portrait: PORTRAITS.daniel,
-                text: 'Your SOC terminal is in the southwest pod with the teal mat. SEC-001 — The Midnight Login is waiting there.',
+                text: 'Your SOC terminal is in the southwest pod with the teal mat. Want to talk shop about incident patterns or household life on Maple Row?',
+                choices: [
+                    {
+                        id: 'daniel_open_ai_chat',
+                        label: 'Have an open conversation with Daniel',
+                        effects: { openCitizenChat: 'daniel_brooks' },
+                    },
+                    {
+                        id: 'daniel_close',
+                        label: 'Return to triage',
+                    },
+                ],
             },
         },
     },
@@ -962,6 +995,407 @@ export const WORLD_DIALOGUES: Record<string, DialogueSequence> = {
                 speakerRole: 'Security Wing',
                 portrait: PORTRAITS.system,
                 text: 'Pinned incident cards compare reported employee memories against immutable SIEM telemetry and subnet boundaries.',
+            },
+        },
+    },
+
+    // === AUTONOMOUS CITIZENS & RESIDENCES (TRACE-009) ===
+    victor_greeting: {
+        id: 'victor_greeting',
+        startNodeId: 'vh_1',
+        nodes: {
+            vh_1: {
+                id: 'vh_1',
+                speaker: 'Victor Hale',
+                speakerRole: 'Hale Electronics Owner',
+                portrait: PORTRAITS.omar,
+                text: 'Welcome to Hale Electronics! Cables, logic probes, auxiliary monitors, and workstation kits—everything an Acme engineer needs off the clock.',
+                choices: [
+                    {
+                        id: 'victor_open_shop',
+                        label: "Browse Victor's Electronics Store (NC)",
+                        effects: { openShop: 'shop_victor', completeObjectives: ['eco002_visit_shop'] },
+                    },
+                    {
+                        id: 'victor_open_chat',
+                        label: 'Talk freely with Victor Hale',
+                        effects: { openCitizenChat: 'victor_hale' },
+                    },
+                    {
+                        id: 'victor_ask_inv409',
+                        label: 'Ask about unmatched Invoice #INV-409 (ECO-003)',
+                        nextNodeId: 'vh_eco003',
+                    },
+                    {
+                        id: 'victor_browse',
+                        label: 'Just browsing for now',
+                    },
+                ],
+            },
+            vh_eco003: {
+                id: 'vh_eco003',
+                speaker: 'Victor Hale',
+                speakerRole: 'Hale Electronics Owner',
+                portrait: PORTRAITS.omar,
+                text: 'That #INV-409 line baffled me too—our shelf showed one fewer monitor until NovaBank flagged the clearing hold. Cross-check the receipt counter and NovaBank if you want the full audit trail!',
+                effects: {
+                    completeObjectives: ['eco003_question_victor'],
+                    addObservations: ['obs_victor_inv409'],
+                },
+            },
+        },
+    },
+    sofia_greeting: {
+        id: 'sofia_greeting',
+        startNodeId: 'sb_1',
+        nodes: {
+            sb_1: {
+                id: 'sb_1',
+                speaker: 'Sofia Bennett',
+                speakerRole: 'CS University Student',
+                portrait: PORTRAITS.iris,
+                text: 'Oh—hello! Sorry, I was reviewing recursion notes for my Acme internship portfolio. Do you work in District 01?',
+                choices: [
+                    {
+                        id: 'sofia_open_chat',
+                        label: 'Chat openly with Sofia Bennett',
+                        effects: { openCitizenChat: 'sofia_bennett' },
+                    },
+                    {
+                        id: 'sofia_good_luck',
+                        label: 'Good luck studying!',
+                    },
+                ],
+            },
+        },
+    },
+    noah_greeting: {
+        id: 'noah_greeting',
+        startNodeId: 'nm_1',
+        nodes: {
+            nm_1: {
+                id: 'nm_1',
+                speaker: 'Noah Mercer',
+                speakerRole: 'Freelance Journalist',
+                portrait: PORTRAITS.samir,
+                text: 'Off the record? Half the city thinks Acme’s 2029 vendor ledger closed cleanly. I keep finding footnotes that say otherwise.',
+                choices: [
+                    {
+                        id: 'noah_open_chat',
+                        label: 'Talk freely with Noah Mercer',
+                        effects: { openCitizenChat: 'noah_mercer' },
+                    },
+                    {
+                        id: 'noah_move_along',
+                        label: 'Keep moving',
+                    },
+                ],
+            },
+        },
+    },
+    family_liam_greeting: {
+        id: 'family_liam_greeting',
+        startNodeId: 'fl_1',
+        nodes: {
+            fl_1: {
+                id: 'fl_1',
+                speaker: 'Liam Chen',
+                speakerRole: 'Maya’s Younger Brother',
+                portrait: PORTRAITS.omar,
+                text: 'Hey! Maya stays up half the night sketching backend startup diagrams right at that desk. I keep telling her she needs more sleep!',
+            },
+        },
+    },
+    family_claire_greeting: {
+        id: 'family_claire_greeting',
+        startNodeId: 'fc_1',
+        nodes: {
+            fc_1: {
+                id: 'fc_1',
+                speaker: 'Claire Brooks',
+                speakerRole: 'Daniel’s Wife • Clinic Coordinator',
+                portrait: PORTRAITS.nora,
+                text: 'Daniel puts so much pressure on himself for that Senior Analyst promotion. Just reminding him every evening that Sam and I are proud of him already.',
+            },
+        },
+    },
+    family_jules_greeting: {
+        id: 'family_jules_greeting',
+        startNodeId: 'fj_1',
+        nodes: {
+            fj_1: {
+                id: 'fj_1',
+                speaker: 'Jules Rivera',
+                speakerRole: 'Victor’s Partner • Hardware Restorer',
+                portrait: PORTRAITS.nora,
+                text: 'Victor dreams about scaling this shop across all three districts. Somebody has to balance the parts ledger while he pitches every passerby.',
+                choices: [
+                    {
+                        id: 'jules_open_shop',
+                        label: "Open Victor's Electronics Checkout (NC)",
+                        effects: { openShop: 'shop_victor', completeObjectives: ['eco002_visit_shop'] },
+                    },
+                    {
+                        id: 'jules_done',
+                        label: 'Keep looking around',
+                    },
+                ],
+            },
+        },
+    },
+    family_hannah_greeting: {
+        id: 'family_hannah_greeting',
+        startNodeId: 'fh_1',
+        nodes: {
+            fh_1: {
+                id: 'fh_1',
+                speaker: 'Hannah Bennett',
+                speakerRole: 'Sofia’s Mother • Librarian',
+                portrait: PORTRAITS.iris,
+                text: 'Sofia gets overwhelmed around big corporate lobbies, yet she studies harder than anyone on Maple Row. Thank you for being kind to her.',
+            },
+        },
+    },
+    sign_residential_quarter: {
+        id: 'sign_residential_quarter',
+        startNodeId: 'srq_1',
+        nodes: {
+            srq_1: {
+                id: 'srq_1',
+                speaker: 'Maple Row & Shops Directory',
+                speakerRole: 'South District 01',
+                portrait: PORTRAITS.system,
+                text: 'Maple Row #4: Brooks Residence • Shopfront: Hale Electronics (09:00–20:00) • Maple Row #8: Bennett Townhouse • East Brick Building: Chen Apt 2A & Mercer Loft.',
+            },
+        },
+    },
+    residence_chen_desk: {
+        id: 'residence_chen_desk',
+        startNodeId: 'rcd_1',
+        nodes: {
+            rcd_1: {
+                id: 'rcd_1',
+                speaker: 'Chen Study Desk',
+                speakerRole: 'Chen Residence',
+                portrait: PORTRAITS.system,
+                text: 'A neat stack of startup wireframes sits beside Liam’s microcontroller breadboard.',
+            },
+        },
+    },
+    residence_brooks_table: {
+        id: 'residence_brooks_table',
+        startNodeId: 'rbt_1',
+        nodes: {
+            rbt_1: {
+                id: 'rbt_1',
+                speaker: 'Family Calendar',
+                speakerRole: 'Brooks Family Home',
+                portrait: PORTRAITS.system,
+                text: 'Pinned notes list Claire’s clinic shifts, Sam’s parent-teacher evening, and a highlighted sticky note: "Senior Analyst review — Friday."',
+            },
+        },
+    },
+    residence_hale_counter: {
+        id: 'residence_hale_counter',
+        startNodeId: 'rhc_1',
+        nodes: {
+            rhc_1: {
+                id: 'rhc_1',
+                speaker: "Victor's Electronics Counter",
+                speakerRole: 'Authorized NC Commerce Terminal',
+                portrait: PORTRAITS.system,
+                text: 'Workstation displays, mechanical keyboards, 2 TB NVMe drives, RAM kits, and network labs are stocked and priced dynamically in Nova Credits (NC). Also pinned on the clipboard: Receipt #INV-409.',
+                choices: [
+                    {
+                        id: 'hale_open_store',
+                        label: 'Open Store Catalog & Purchase Hardware',
+                        effects: {
+                            openShop: 'shop_victor',
+                            completeObjectives: ['eco002_visit_shop'],
+                        },
+                    },
+                    {
+                        id: 'hale_inspect_inv409',
+                        label: 'Inspect Shelf Count vs Receipt #INV-409 (ECO-003)',
+                        nextNodeId: 'rhc_inv409',
+                    },
+                    {
+                        id: 'hale_leave_counter',
+                        label: 'Step away',
+                    },
+                ],
+            },
+            rhc_inv409: {
+                id: 'rhc_inv409',
+                speaker: 'Receipt #INV-409 Audit Note',
+                speakerRole: 'Shop Inventory Log',
+                portrait: PORTRAITS.system,
+                text: 'Shelf barcode count: 5 monitors. Ledger invoice #INV-409 recorded 1 pending escrow transfer to an Acme procurement shell before settlement bounced—confirm at NovaBank.',
+                effects: {
+                    completeObjectives: ['eco003_inspect_stock'],
+                },
+            },
+        },
+    },
+    residence_bennett_notes: {
+        id: 'residence_bennett_notes',
+        startNodeId: 'rbn_1',
+        nodes: {
+            rbn_1: {
+                id: 'rbn_1',
+                speaker: 'Algorithm Flashcards',
+                speakerRole: 'Bennett Townhouse',
+                portrait: PORTRAITS.system,
+                text: 'Color-coded cards covering BFS graph traversal, hash-map invariants, and breathing exercises before technical interviews.',
+            },
+        },
+    },
+    residence_mercer_board: {
+        id: 'residence_mercer_board',
+        startNodeId: 'rmb_1',
+        nodes: {
+            rmb_1: {
+                id: 'rmb_1',
+                speaker: 'Civic Audit Clippings',
+                speakerRole: 'Mercer Alley Loft',
+                portrait: PORTRAITS.system,
+                text: 'Newspaper cutouts circle a 2029 zoning variance granted to Acme Labs Building B alongside a scribbled question mark: "Who signed MIRR-0X waivers?"',
+            },
+        },
+    },
+    npc_bank_teller_intro: {
+        id: 'npc_bank_teller_intro',
+        startNodeId: 'nbt_1',
+        nodes: {
+            nbt_1: {
+                id: 'nbt_1',
+                speaker: 'Nadia Vance',
+                speakerRole: 'Senior Financial Associate • NovaBank',
+                portrait: PORTRAITS.evelyn,
+                text: 'Welcome to NovaBank District 01. Your Current Account clears Acme Labs payroll deposits in integer Nova Credits (NC), and your Savings Reserve helps shield bills against unexpected expenses.',
+                effects: {
+                    completeObjectives: ['eco001_visit_novabank'],
+                },
+                choices: [
+                    {
+                        id: 'nbt_open_terminal',
+                        label: 'Access NovaBank Terminal (Accounts & Transfers)',
+                        effects: {
+                            openNovaBank: true,
+                        },
+                    },
+                    {
+                        id: 'nbt_check_eco003',
+                        label: 'Audit Receipt #INV-409 Clearing Hold (ECO-003)',
+                        nextNodeId: 'nbt_eco003',
+                    },
+                    {
+                        id: 'nbt_close',
+                        label: 'Thank you, Nadia',
+                    },
+                ],
+            },
+            nbt_eco003: {
+                id: 'nbt_eco003',
+                speaker: 'Nadia Vance',
+                speakerRole: 'NovaBank Audit Desk',
+                portrait: PORTRAITS.evelyn,
+                text: 'Checked! Invoice #INV-409 was flagged by our double-entry clearing guard—an automated Acme Labs procurement retry tried to double-bill the same idempotency key and was safely rejected. No NC left the vault.',
+                effects: {
+                    completeObjectives: ['eco003_verify_bank'],
+                    resolveEco003: true,
+                },
+            },
+        },
+    },
+    novabank_atm_prompt: {
+        id: 'novabank_atm_prompt',
+        startNodeId: 'nba_1',
+        nodes: {
+            nba_1: {
+                id: 'nba_1',
+                speaker: 'NovaBank ATM Terminal',
+                speakerRole: '24/7 Self-Service Terminal',
+                portrait: PORTRAITS.system,
+                text: 'Check Current & Savings Nova Credit (NC) balances, move funds cleanly, or settle upcoming rent and utility bills.',
+                effects: {
+                    completeObjectives: ['eco001_visit_novabank'],
+                },
+                choices: [
+                    {
+                        id: 'nba_open_bank',
+                        label: 'Launch NovaBank Interface',
+                        effects: { openNovaBank: true },
+                    },
+                    {
+                        id: 'nba_cancel',
+                        label: 'Step back',
+                    },
+                ],
+            },
+        },
+    },
+    novabank_kiosk_prompt: {
+        id: 'novabank_kiosk_prompt',
+        startNodeId: 'nbk_1',
+        nodes: {
+            nbk_1: {
+                id: 'nbk_1',
+                speaker: 'NovaBank Client Workstation',
+                speakerRole: 'TRACE OS Banking Session',
+                portrait: PORTRAITS.system,
+                text: 'Connected to NovaBank Clearinghouse. Inspect your auditable ledger, upcoming bills, and CareerHub compensation schedule.',
+                effects: {
+                    completeObjectives: ['eco001_visit_novabank'],
+                },
+                choices: [
+                    {
+                        id: 'nbk_open_bank',
+                        label: 'Open NovaBank Application',
+                        effects: { openNovaBank: true },
+                    },
+                    {
+                        id: 'nbk_cancel',
+                        label: 'Close',
+                    },
+                ],
+            },
+        },
+    },
+    novabank_noticeboard: {
+        id: 'novabank_noticeboard',
+        startNodeId: 'nbn_1',
+        nodes: {
+            nbn_1: {
+                id: 'nbn_1',
+                speaker: 'NovaBank Customer Charter',
+                speakerRole: 'Deposit & Ledger Integrity Notice',
+                portrait: PORTRAITS.system,
+                text: 'Every Nova Credit transfer uses balanced debit/credit entries and strict idempotency keys. Households dropping below 200 NC may claim temporary Civic Assistance.',
+            },
+        },
+    },
+    novamart_checkout_prompt: {
+        id: 'novamart_checkout_prompt',
+        startNodeId: 'nmc_1',
+        nodes: {
+            nmc_1: {
+                id: 'nmc_1',
+                speaker: 'Samira Patel',
+                speakerRole: 'Shift Lead • NovaMart District 01',
+                portrait: PORTRAITS.nora,
+                text: 'Welcome to NovaMart! Stocked up on fresh bentos, sparkling cold brew, weekly grocery baskets (saves 200 NC on your weekly food bill!), household supplies, and stationery.',
+                choices: [
+                    {
+                        id: 'nmc_open_shop',
+                        label: 'Open NovaMart Storefront (Buy with NC)',
+                        effects: { openShop: 'shop_novamart' },
+                    },
+                    {
+                        id: 'nmc_cancel',
+                        label: 'Browse aisles later',
+                    },
+                ],
             },
         },
     },

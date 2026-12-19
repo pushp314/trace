@@ -686,6 +686,181 @@ export const QUEST_SEC_003: QuestDefinition = {
     },
 };
 
+export const QUEST_ECO_001: QuestDefinition = {
+    id: 'eco_001',
+    code: 'ECO-001',
+    title: 'First Payday',
+    summary:
+        'Verify your first Acme Labs payroll deposit in Nova Credits (NC), visit NovaBank District 01, and move a reserve into Savings.',
+    category: 'learning',
+    chapter: 1,
+    difficulty: 'Introductory',
+    prerequisites: [],
+    relatedCharacters: ['Nadia Vance'],
+    relatedLocations: ['novabank', 'nova_city'],
+    unlockableMissionIds: ['eco_002'],
+    repeatable: false,
+    objectives: [
+        {
+            id: 'eco001_receive_salary',
+            type: 'complete_technical_assignment',
+            label: 'Receive Acme Labs salary deposit (advance to Payday or sleep)',
+            hint: 'First payroll clears on Day 2 — sleep in your apartment bed or advance the World Clock.',
+            xpReward: 20,
+            supportedInMilestone: true,
+        },
+        {
+            id: 'eco001_visit_novabank',
+            type: 'visit_location',
+            label: 'Visit NovaBank District 01 & check terminal',
+            hint: 'Cross the avenue south of Acme Labs Plaza and enter NovaBank.',
+            xpReward: 20,
+            supportedInMilestone: true,
+        },
+        {
+            id: 'eco001_transfer_savings',
+            type: 'use_ability',
+            label: 'Transfer NC into NovaBank Savings Reserve',
+            hint: 'Open NovaBank in TRACE OS or bank kiosk and transfer NC to Savings.',
+            xpReward: 30,
+            supportedInMilestone: true,
+        },
+    ],
+    completionXp: 60,
+    rewards: {
+        xp: 60,
+        credits: 300,
+        reputation: { acmeReputation: 5 },
+    },
+};
+
+export const QUEST_ECO_002: QuestDefinition = {
+    id: 'eco_002',
+    code: 'ECO-002',
+    title: 'A Better Workstation',
+    summary:
+        "Manage your Nova Credits budget cleanly and purchase a Dual-View Auxiliary Monitor or Mechanical Keyboard at Victor's Electronics.",
+    category: 'personal',
+    chapter: 1,
+    difficulty: 'Standard',
+    prerequisites: [],
+    relatedCharacters: ['Victor Hale', 'Jules Rivera'],
+    relatedLocations: ['residence_hale_shop', 'nova_city'],
+    unlockableMissionIds: [],
+    repeatable: false,
+    objectives: [
+        {
+            id: 'eco002_visit_shop',
+            type: 'visit_location',
+            label: "Browse Victor's Electronics Catalog",
+            hint: "Enter Victor's Electronics on Maple Row (open 09:00 AM - 08:00 PM) and inspect the counter.",
+            xpReward: 20,
+            supportedInMilestone: true,
+        },
+        {
+            id: 'eco002_buy_upgrade',
+            type: 'collect_item',
+            label: 'Purchase an Auxiliary Monitor or Mechanical Keyboard',
+            hint: "Use your NC balance in Victor's Electronics Storefront to purchase an approved upgrade.",
+            xpReward: 40,
+            supportedInMilestone: true,
+        },
+    ],
+    completionXp: 80,
+    rewards: {
+        xp: 80,
+        credits: 250,
+        reputation: { colleagueTrust: 5 },
+    },
+};
+
+export const QUEST_ECO_003: QuestDefinition = {
+    id: 'eco_003',
+    code: 'ECO-003',
+    title: 'The Missing Receipt',
+    summary:
+        "Investigate Invoice #INV-409—an unmatched hardware line separating Victor's physical monitor shelf count from NovaBank clearing logs.",
+    category: 'side_investigation',
+    chapter: 1,
+    difficulty: 'Investigation',
+    prerequisites: [],
+    relatedCharacters: ['Victor Hale', 'Nadia Vance'],
+    relatedLocations: ['residence_hale_shop', 'novabank'],
+    unlockableMissionIds: [],
+    repeatable: false,
+    objectives: [
+        {
+            id: 'eco003_inspect_stock',
+            type: 'inspect_object',
+            label: "Inspect shelf count vs Receipt #INV-409 at Victor's",
+            hint: "Check Victor's Electronics counter clipboard and compare shelf units against Invoice #INV-409.",
+            xpReward: 30,
+            supportedInMilestone: true,
+        },
+        {
+            id: 'eco003_question_victor',
+            type: 'talk_to_npc',
+            label: 'Question Victor Hale about #INV-409',
+            hint: 'Speak with Victor Hale about why the clearing transfer stalled.',
+            xpReward: 30,
+            supportedInMilestone: true,
+        },
+        {
+            id: 'eco003_verify_bank',
+            type: 'submit_findings',
+            label: 'Verify #INV-409 clearing log with Nadia Vance at NovaBank',
+            hint: 'Talk to Nadia Vance at the NovaBank counter desk to audit Invoice #INV-409.',
+            xpReward: 50,
+            supportedInMilestone: true,
+        },
+    ],
+    completionXp: 110,
+    rewards: {
+        xp: 110,
+        credits: 450,
+        reputation: { acmeReputation: 8, mentorTrust: 5 },
+    },
+};
+
+export const QUEST_ECO_004: QuestDefinition = {
+    id: 'eco_004',
+    code: 'ECO-004',
+    title: 'Career Opportunities',
+    summary:
+        'Explore CareerHub in TRACE OS, compare multi-employer offers across Acme Labs, Victor’s Electronics, and NovaMart, and review salary tiers.',
+    category: 'learning',
+    chapter: 1,
+    difficulty: 'Introductory',
+    prerequisites: [],
+    relatedCharacters: ['Adrian Cole', 'Elena Ward'],
+    relatedLocations: ['engineering_dept', 'security_dept', 'apartment'],
+    unlockableMissionIds: [],
+    repeatable: false,
+    objectives: [
+        {
+            id: 'eco004_open_careerhub',
+            type: 'inspect_object',
+            label: 'Open CareerHub inside TRACE OS',
+            hint: 'Open any computer or NovaBank kiosk and launch CareerHub.',
+            xpReward: 25,
+            supportedInMilestone: true,
+        },
+        {
+            id: 'eco004_review_finance',
+            type: 'use_ability',
+            label: 'Inspect your contract & upcoming bills in Personal Finance',
+            hint: 'Launch Personal Finance in TRACE OS to inspect salary, rent, and goals.',
+            xpReward: 25,
+            supportedInMilestone: true,
+        },
+    ],
+    completionXp: 50,
+    rewards: {
+        xp: 50,
+        credits: 200,
+    },
+};
+
 export const QUESTS_CATALOG: QuestDefinition[] = [
     OPENING_QUEST,
     QUEST_PY_001,
@@ -694,6 +869,10 @@ export const QUESTS_CATALOG: QuestDefinition[] = [
     QUEST_SEC_001,
     QUEST_SEC_002,
     QUEST_SEC_003,
+    QUEST_ECO_001,
+    QUEST_ECO_002,
+    QUEST_ECO_003,
+    QUEST_ECO_004,
     QUEST_SIDE_MIRROR_WHISPERS,
     QUEST_LEARNING_TOOLKIT,
     QUEST_PERSONAL_SETTLING,
@@ -759,5 +938,13 @@ export const OBSERVATIONS: Record<string, ObservationDefinition> = {
         locationName: 'Acme Labs — Digital Forensics Lab',
         summary:
             'A sealed LTO backup cassette dated 2029-04-17 is cataloged inside the Forensics Vault: "BLDG-B // MIRR-0X Checksum — Held per Ops Directive."',
+    },
+    obs_victor_inv409: {
+        id: 'obs_victor_inv409',
+        title: 'Disputed Invoice #INV-409 Ledger Note',
+        locationId: 'residence_hale_shop',
+        locationName: "Victor's Electronics & Loft",
+        summary:
+            'Victor Hale confirmed a duplicate automated procurement retry against Invoice #INV-409 was blocked by NovaBank idempotency controls before stock left the counter.',
     },
 };

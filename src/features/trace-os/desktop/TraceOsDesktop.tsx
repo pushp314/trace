@@ -18,13 +18,17 @@ import {
     Terminal,
     Wrench,
 } from 'lucide-react';
+import { CareerHubApp } from '@/features/trace-os/applications/CareerHubApp';
 import { CodeStudioApp } from '@/features/trace-os/applications/CodeStudioApp';
+import { CommerceApp } from '@/features/trace-os/applications/CommerceApp';
 import { EvidenceApp } from '@/features/trace-os/applications/EvidenceApp';
 import { FileExplorerApp } from '@/features/trace-os/applications/FileExplorerApp';
 import { JournalApp } from '@/features/trace-os/applications/JournalApp';
 import { KnowledgeBaseApp } from '@/features/trace-os/applications/KnowledgeBaseApp';
 import { MessagesApp } from '@/features/trace-os/applications/MessagesApp';
 import { NetworkLabApp } from '@/features/trace-os/applications/NetworkLabApp';
+import { NovaBankApp } from '@/features/trace-os/applications/NovaBankApp';
+import { PersonalFinanceApp } from '@/features/trace-os/applications/PersonalFinanceApp';
 import { SecurityCenterApp } from '@/features/trace-os/applications/SecurityCenterApp';
 import { SettingsApp } from '@/features/trace-os/applications/SettingsApp';
 import { TerminalApp } from '@/features/trace-os/applications/TerminalApp';
@@ -102,6 +106,14 @@ function renderAppContent(win: WindowInstanceState) {
             return <JournalApp />;
         case 'settings':
             return <SettingsApp />;
+        case 'novabank':
+            return <NovaBankApp />;
+        case 'finance':
+            return <PersonalFinanceApp />;
+        case 'careerhub':
+            return <CareerHubApp />;
+        case 'commerce':
+            return <CommerceApp />;
     }
 }
 

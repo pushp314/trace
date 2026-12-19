@@ -52,7 +52,7 @@ function hasReachableNeighbor(
 }
 
 describe('World Maps & WorldManager integrity', () => {
-    it('validates all 5 maps, dimensions, layers, and transition targets', () => {
+    it('validates all 13 maps, dimensions, layers, and transition targets', () => {
         expect(worldManager.validateAllMaps()).toEqual([]);
 
         const dims = Object.fromEntries(WORLD_MAP_LIST.map((m) => [m.id, [m.width, m.height]]));
@@ -63,6 +63,13 @@ describe('World Maps & WorldManager integrity', () => {
             engineering_dept: [36, 24],
             security_dept: [36, 24],
             forensics_lab: [24, 18],
+            residence_chen: [18, 14],
+            residence_brooks: [18, 14],
+            residence_hale_shop: [18, 14],
+            residence_bennett: [18, 14],
+            residence_mercer: [18, 14],
+            novabank: [22, 16],
+            novamart: [22, 16],
         });
 
         for (const map of WORLD_MAP_LIST) {

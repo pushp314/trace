@@ -42,11 +42,23 @@ function resolveVoiceProfile(speaker?: string): VoiceProfile {
     return matched ? matched.profile : { pitch: 1.0, rate: 1.0 };
 }
 
+export function listLocalSpeechVoices(): SpeechSynthesisVoice[] {
+    if (!isSpeechSynthesisSupported()) return [];
+    try {
+        return window.speechSynthesis.getVoices();
+    } catch {
+        return [];
+    }
+}
+
 export function speakNarration(
     text: string,
     options?: {
         speaker?: string;
         fast?: boolean;
+        volume?: number;
+        rate?: number;
+        voiceUri?: string;
         manual?: boolean;
         onEnd?: () => void;
     },
@@ -64,8 +76,17 @@ export function speakNarration(
         const utterance = new SpeechSynthesisUtterance(cleanText);
         const profile = resolveVoiceProfile(options?.speaker);
         utterance.pitch = profile.pitch;
-        utterance.rate = options?.fast ? Math.min(1.22, profile.rate + 0.1) : profile.rate;
-        utterance.volume = 0.92;
+        const baseRate = options?.rate ?? profile.rate;
+        utterance.rate = Math.max(0.7, Math.min(1.5, options?.fast ? baseRate + 0.08 : baseRate));
+        utterance.volume = Math.max(0, Math.min(1, options?.volume ?? 0.92));
+
+        if (options?.voiceUri) {
+            const found = listLocalSpeechVoices().find((v) => v.voiceURI === options.voiceUri);
+            if (found) {
+                utterance.voice = found;
+            }
+        }
+
         if (options?.onEnd) {
             utterance.onend = options.onEnd;
             utterance.onerror = options.onEnd;

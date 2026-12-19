@@ -364,7 +364,7 @@ test.describe('TRACE-006 — Cybersecurity Career, Security Center, Deduction, N
             const raw = window.localStorage.getItem('trace_save_v6');
             return raw ? JSON.parse(raw) : null;
         });
-        expect(savedV6?.version).toBe(6);
+        expect(savedV6?.version).toBeGreaterThanOrEqual(6);
         expect(savedV6?.currentMap).toBe('forensics_lab');
         expect(savedV6?.submittedMissions).toEqual(['sec_001', 'sec_002', 'sec_003']);
         expect(Object.keys(savedV6?.softwareTools ?? {})).toEqual(

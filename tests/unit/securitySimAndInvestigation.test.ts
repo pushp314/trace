@@ -354,7 +354,7 @@ describe('TRACE-006 Security Simulation, Deduction, Evidence & Incident Engines'
             updatedAt: '2032-09-12T10:00:00Z',
         };
         const migrated = migrateSaveData(v5Save);
-        expect(migrated?.version).toBe(6);
+        expect(migrated?.version).toBe(8);
         expect(migrated?.pythonExercises?.py_001_report?.validationStatus).toBe('passed');
         expect(migrated?.softwareTools?.tool_transaction_calculator?.toolId).toBe(
             'tool_transaction_calculator',

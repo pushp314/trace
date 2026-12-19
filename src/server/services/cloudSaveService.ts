@@ -9,6 +9,7 @@ import {
 } from '@/lib/validation/saveValidation';
 import { prisma } from '@/server/db/prisma';
 import { ApiError } from '@/server/security/errors';
+import { syncEconomyStateToDb } from '@/server/services/economyPersistenceService';
 import type { SaveGameData } from '@/types/game';
 
 export interface CloudSaveDto {
@@ -60,7 +61,7 @@ export async function updateSaveWithOptimisticConcurrency(
 ): Promise<CloudSaveDto> {
     const input = saveUpdateInputSchema.parse(rawInput);
 
-    return prisma.$transaction(
+    const result = await prisma.$transaction(
         async (tx) => {
             const character = await tx.character.findFirst({
                 where: { id: characterId, ownerId: userId },
@@ -98,7 +99,7 @@ export async function updateSaveWithOptimisticConcurrency(
                     data: {
                         characterId: character.id,
                         slot: input.slot,
-                        schemaVersion: 6,
+                        schemaVersion: normalizedSnapshot.version,
                         snapshot: normalizedSnapshot as unknown as object,
                         revision: 1,
                     },
@@ -152,7 +153,7 @@ export async function updateSaveWithOptimisticConcurrency(
                     revision: input.expectedRevision,
                 },
                 data: {
-                    schemaVersion: 6,
+                    schemaVersion: normalizedSnapshot.version,
                     snapshot: normalizedSnapshot as unknown as object,
                     revision: existing.revision + 1,
                 },
@@ -210,6 +211,10 @@ export async function updateSaveWithOptimisticConcurrency(
             isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
         },
     );
+    if (result.snapshot.economy) {
+        await syncEconomyStateToDb(userId, characterId, result.snapshot.economy);
+    }
+    return result;
 }
 
 export async function importGuestSaveForUser(userId: string, rawInput: unknown) {
@@ -239,7 +244,7 @@ export async function importGuestSaveForUser(userId: string, rawInput: unknown) 
     const validSave = strictCheck.data;
     const careerDef = CAREERS[validSave.career];
 
-    return prisma.$transaction(async (tx) => {
+    const imported = await prisma.$transaction(async (tx) => {
         const count = await tx.character.count({ where: { ownerId: userId } });
         if (count >= MAX_CHARACTERS_PER_USER) {
             throw new ApiError(
@@ -271,7 +276,7 @@ export async function importGuestSaveForUser(userId: string, rawInput: unknown) 
             data: {
                 characterId: character.id,
                 slot: parsedInput.slot,
-                schemaVersion: 6,
+                schemaVersion: finalSnapshot.version,
                 snapshot: finalSnapshot as unknown as object,
                 revision: 1,
             },
@@ -290,4 +295,9 @@ export async function importGuestSaveForUser(userId: string, rawInput: unknown) 
             },
         };
     });
+
+    if (imported.save.snapshot.economy) {
+        await syncEconomyStateToDb(userId, imported.characterId, imported.save.snapshot.economy);
+    }
+    return imported;
 }

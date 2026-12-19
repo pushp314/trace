@@ -11,6 +11,9 @@ function splitSettings(settings: GameSettings) {
             musicVolume: settings.musicVolume,
             ambienceEnabled: settings.ambienceEnabled,
             voiceNarrationEnabled: settings.voiceNarrationEnabled ?? true,
+            voiceVolume: settings.voiceVolume ?? 0.9,
+            voiceRate: settings.voiceRate ?? 1.0,
+            preferredVoiceUri: settings.preferredVoiceUri ?? '',
         },
         displaySettings: {
             scalingMode: settings.scalingMode,
@@ -26,6 +29,11 @@ function splitSettings(settings: GameSettings) {
         },
         otherSettings: {
             notificationsEnabled: settings.notificationsEnabled,
+            livingWorldPreset: settings.livingWorldPreset ?? 'balanced',
+            aiInferenceEnabled: settings.aiInferenceEnabled ?? true,
+            simulationSpeed: settings.simulationSpeed ?? 1,
+            backgroundDecisionBudget: settings.backgroundDecisionBudget ?? 2,
+            lowResourceMode: settings.lowResourceMode ?? false,
         },
     };
 }

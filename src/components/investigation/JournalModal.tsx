@@ -63,6 +63,13 @@ const MAP_NODE_POSITIONS: Record<MapId, { x: number; y: number; short: string }>
     security_dept: { x: 525, y: 55, short: 'Security Dept.' },
     forensics_lab: { x: 645, y: 55, short: 'Forensics Lab' },
     engineering_dept: { x: 525, y: 185, short: 'Engineering Dept.' },
+    residence_chen: { x: 120, y: 205, short: 'Chen Apt 2A' },
+    residence_brooks: { x: 200, y: 215, short: 'Brooks #4' },
+    residence_hale_shop: { x: 275, y: 215, short: 'Hale Shop' },
+    residence_bennett: { x: 350, y: 205, short: 'Bennett #8' },
+    residence_mercer: { x: 225, y: 40, short: 'Mercer Loft' },
+    novabank: { x: 310, y: 45, short: 'NovaBank' },
+    novamart: { x: 140, y: 45, short: 'NovaMart' },
 };
 
 const MAP_EDGES: Array<[MapId, MapId]> = [
@@ -71,6 +78,13 @@ const MAP_EDGES: Array<[MapId, MapId]> = [
     ['acme_reception', 'security_dept'],
     ['security_dept', 'forensics_lab'],
     ['acme_reception', 'engineering_dept'],
+    ['nova_city', 'residence_chen'],
+    ['nova_city', 'residence_brooks'],
+    ['nova_city', 'residence_hale_shop'],
+    ['nova_city', 'residence_bennett'],
+    ['nova_city', 'residence_mercer'],
+    ['nova_city', 'novabank'],
+    ['nova_city', 'novamart'],
 ];
 
 export function JournalModal() {

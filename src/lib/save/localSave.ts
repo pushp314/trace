@@ -7,6 +7,13 @@ import {
     PY_001_STARTER_CODE,
 } from '@/content/python/exercises/pythonExercises';
 import {
+    createInitialEconomyState,
+    getAuthoritativePlayerCreditsNc,
+    resolveAuthoritativeBalanceOrRepair,
+} from '@/features/economy/EconomyEngine';
+import { createInitialLivingWorldState } from '@/features/living-world/AgentManager';
+import { sanitizeLivingWorldState } from '@/features/living-world/SimulationPersistenceService';
+import {
     calculateLevelState,
     resolveCurrentCareerRankTitle,
 } from '@/game/systems/ProgressionEngine';
@@ -51,6 +58,14 @@ export const DEFAULT_SETTINGS: GameSettings = {
     musicVolume: 0.4,
     ambienceEnabled: true,
     voiceNarrationEnabled: true,
+    voiceVolume: 0.9,
+    voiceRate: 1.0,
+    preferredVoiceUri: '',
+    livingWorldPreset: 'balanced',
+    aiInferenceEnabled: true,
+    simulationSpeed: 1,
+    backgroundDecisionBudget: 2,
+    lowResourceMode: false,
     textSpeed: 'normal',
     typewriterEnabled: true,
     reducedMotion: false,
@@ -71,6 +86,13 @@ const VALID_MAPS: ReadonlySet<MapId> = new Set([
     'engineering_dept',
     'security_dept',
     'forensics_lab',
+    'residence_chen',
+    'residence_brooks',
+    'residence_hale_shop',
+    'residence_bennett',
+    'residence_mercer',
+    'novabank',
+    'novamart',
 ]);
 const VALID_MISSIONS: ReadonlySet<MissionId> = new Set([
     'py_001',
@@ -130,7 +152,7 @@ export function createInitialSave(playerName: string, career: CareerId): SaveGam
     }));
 
     return {
-        version: 6,
+        version: 8,
         characterId: makeCharacterId(cleanName),
         employeeId: DEFAULT_EMPLOYEE_ID,
         playerName: cleanName,
@@ -153,6 +175,10 @@ export function createInitialSave(playerName: string, career: CareerId): SaveGam
             side_mirror_whispers: 'available',
             learning_first_day_kit: 'available',
             personal_settling_in: 'available',
+            eco_001: 'available',
+            eco_002: 'available',
+            eco_003: 'available',
+            eco_004: 'available',
             py_001: 'locked',
             py_002: 'locked',
             py_003: 'locked',
@@ -190,6 +216,13 @@ export function createInitialSave(playerName: string, career: CareerId): SaveGam
         rbacPolicyOverrides: {},
         firewallRuleOverrides: {},
         detectionProgress: {},
+        livingWorld: createInitialLivingWorldState(nowIso),
+        economy: createInitialEconomyState({
+            initialCredits: 50,
+            career,
+            rankTitle: careerDef.startingRank,
+            employeeId: DEFAULT_EMPLOYEE_ID,
+        }),
         updatedAt: nowIso,
     };
 }
@@ -197,7 +230,7 @@ export function createInitialSave(playerName: string, career: CareerId): SaveGam
 export function isValidSaveData(value: unknown): value is SaveGameData {
     if (!value || typeof value !== 'object') return false;
     const candidate = value as Record<string, unknown>;
-    if (candidate.version !== 6) return false;
+    if (candidate.version !== 6 && candidate.version !== 7 && candidate.version !== 8) return false;
     if (typeof candidate.employeeId !== 'string' || candidate.employeeId.trim().length === 0) {
         return false;
     }
@@ -517,6 +550,18 @@ function upgradeV5ToV6(v5: Record<string, unknown>): SaveGameData {
     if (!rawQuestStates.sec_002) rawQuestStates.sec_002 = 'locked';
     if (!rawQuestStates.sec_003) rawQuestStates.sec_003 = 'locked';
 
+    const ecoState = resolveAuthoritativeBalanceOrRepair(
+        v5.economy as NonNullable<SaveGameData['economy']>,
+        typeof v5.credits === 'number' ? v5.credits : 50,
+        (v5.career as CareerId) ?? 'python_engineer',
+        typeof v5.rank === 'string' ? v5.rank : 'Engineering Intern',
+        typeof v5.employeeId === 'string' ? v5.employeeId : DEFAULT_EMPLOYEE_ID,
+    );
+    if (!rawQuestStates.eco_001) rawQuestStates.eco_001 = 'available';
+    if (!rawQuestStates.eco_002) rawQuestStates.eco_002 = 'available';
+    if (!rawQuestStates.eco_003) rawQuestStates.eco_003 = 'available';
+    if (!rawQuestStates.eco_004) rawQuestStates.eco_004 = 'available';
+
     return {
         ...(v5 as unknown as Omit<
             SaveGameData,
@@ -525,8 +570,11 @@ function upgradeV5ToV6(v5: Record<string, unknown>): SaveGameData {
             | 'rbacPolicyOverrides'
             | 'firewallRuleOverrides'
             | 'detectionProgress'
+            | 'livingWorld'
+            | 'economy'
         >),
-        version: 6,
+        version: 8,
+        credits: getAuthoritativePlayerCreditsNc(ecoState),
         questStates: rawQuestStates,
         securityIncidents:
             v5.securityIncidents && typeof v5.securityIncidents === 'object'
@@ -544,17 +592,40 @@ function upgradeV5ToV6(v5: Record<string, unknown>): SaveGameData {
             v5.detectionProgress && typeof v5.detectionProgress === 'object'
                 ? (v5.detectionProgress as SaveGameData['detectionProgress'])
                 : {},
+        livingWorld: sanitizeLivingWorldState(v5.livingWorld),
+        economy: ecoState,
         updatedAt: typeof v5.updatedAt === 'string' ? v5.updatedAt : new Date().toISOString(),
     };
 }
 
 /**
- * Migrates valid TRACE-001 (v1), TRACE-002 (v2), TRACE-003 (v3), TRACE-004 (v4), and TRACE-005 (v5) saves
- * into TRACE-006 (v6) without losing player identity, position, items, observations,
- * progression, or quest progress.
+ * Migrates valid TRACE-001 (v1) through TRACE-009 (v7) saves into TRACE-010 (v8)
+ * preserving player identity, position, items, observations, progression, quest progress, and Nova Credits (NC).
  */
 export function migrateSaveData(raw: unknown): SaveGameData | null {
-    if (isValidSaveData(raw)) return raw;
+    if (isValidSaveData(raw)) {
+        const lw = sanitizeLivingWorldState(raw.livingWorld);
+        const eco = resolveAuthoritativeBalanceOrRepair(
+            raw.economy as NonNullable<SaveGameData['economy']>,
+            raw.credits,
+            raw.career,
+            raw.rank,
+            raw.employeeId,
+        );
+        const nextQuests = { ...raw.questStates };
+        if (!nextQuests.eco_001) nextQuests.eco_001 = 'available';
+        if (!nextQuests.eco_002) nextQuests.eco_002 = 'available';
+        if (!nextQuests.eco_003) nextQuests.eco_003 = 'available';
+        if (!nextQuests.eco_004) nextQuests.eco_004 = 'available';
+        return {
+            ...raw,
+            version: 8,
+            credits: getAuthoritativePlayerCreditsNc(eco),
+            questStates: nextQuests,
+            livingWorld: lw,
+            economy: eco,
+        };
+    }
     if (!raw || typeof raw !== 'object') return null;
 
     const candidate = raw as Record<string, unknown>;
@@ -778,7 +849,8 @@ export function writeAccountCacheSave(
         const payload: SaveGameData = {
             ...save,
             characterId: scope.characterId,
-            version: 6,
+            version: 7,
+            livingWorld: sanitizeLivingWorldState(save.livingWorld),
             updatedAt: new Date().toISOString(),
         };
         targetStorage.setItem(getAccountCacheKey(scope), JSON.stringify(payload));
@@ -842,12 +914,13 @@ export function writeLocalSave(save: SaveGameData, storage?: Pick<Storage, 'setI
         const updatedAt = new Date().toISOString();
         const payload: SaveGameData = {
             ...save,
-            version: 6,
+            version: 7,
+            livingWorld: sanitizeLivingWorldState(save.livingWorld),
             updatedAt,
         };
         targetStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(payload));
         gameEvents.emit('SAVE_UPDATED', {
-            version: 6,
+            version: 7,
             mapId: payload.currentMap,
             updatedAt,
         });
@@ -902,6 +975,40 @@ export function loadSettings(storage?: Pick<Storage, 'getItem'>): GameSettings {
                 typeof parsed.voiceNarrationEnabled === 'boolean'
                     ? parsed.voiceNarrationEnabled
                     : true,
+            voiceVolume:
+                typeof parsed.voiceVolume === 'number' &&
+                parsed.voiceVolume >= 0 &&
+                parsed.voiceVolume <= 1
+                    ? parsed.voiceVolume
+                    : 0.9,
+            voiceRate:
+                typeof parsed.voiceRate === 'number' &&
+                parsed.voiceRate >= 0.7 &&
+                parsed.voiceRate <= 1.5
+                    ? parsed.voiceRate
+                    : 1.0,
+            preferredVoiceUri:
+                typeof parsed.preferredVoiceUri === 'string'
+                    ? parsed.preferredVoiceUri.slice(0, 160)
+                    : '',
+            livingWorldPreset:
+                parsed.livingWorldPreset === 'economy' || parsed.livingWorldPreset === 'immersive'
+                    ? parsed.livingWorldPreset
+                    : 'balanced',
+            aiInferenceEnabled:
+                typeof parsed.aiInferenceEnabled === 'boolean' ? parsed.aiInferenceEnabled : true,
+            simulationSpeed:
+                parsed.simulationSpeed === 0.5 || parsed.simulationSpeed === 2
+                    ? parsed.simulationSpeed
+                    : 1,
+            backgroundDecisionBudget:
+                typeof parsed.backgroundDecisionBudget === 'number' &&
+                parsed.backgroundDecisionBudget >= 0 &&
+                parsed.backgroundDecisionBudget <= 2
+                    ? Math.round(parsed.backgroundDecisionBudget)
+                    : 2,
+            lowResourceMode:
+                typeof parsed.lowResourceMode === 'boolean' ? parsed.lowResourceMode : false,
             textSpeed: parsed.textSpeed === 'fast' ? 'fast' : 'normal',
             typewriterEnabled:
                 typeof parsed.typewriterEnabled === 'boolean' ? parsed.typewriterEnabled : true,

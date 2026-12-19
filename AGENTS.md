@@ -63,6 +63,7 @@ src/
   features/
     python-runtime/         # Isolated Pyodide sandbox iframe + module worker, protocol, controller
     security-sim/           # Deterministic SOC engine, DeductionEngine, IncidentManager
+    living-world/           # Living World clock, 5 AI citizens, AgentScheduler, EconomyEngine, AgentDecisionEngine
     trace-os/               # TRACE OS desktop, WindowManager, VirtualFS, Code Studio, Security Ctr, Network Lab, Toolbox
   lib/                      # Asset resolver, validation, persistence (local + cloud), auth, helpers
   types/                    # Shared TypeScript interfaces

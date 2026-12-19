@@ -2,8 +2,19 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { BookOpen, Maximize2, Minimize2, Music, Speech, Volume2, VolumeX, X } from 'lucide-react';
-import { stopSpeechNarration } from '@/lib/audio/voice';
+import {
+    BookOpen,
+    Cpu,
+    Maximize2,
+    Minimize2,
+    Music,
+    Server,
+    Speech,
+    Volume2,
+    VolumeX,
+    X,
+} from 'lucide-react';
+import { listLocalSpeechVoices, stopSpeechNarration } from '@/lib/audio/voice';
 import {
     isFullscreenActive,
     isFullscreenSupported,
@@ -20,21 +31,32 @@ export function SettingsModal({ onClose, inGame = false }: SettingsModalProps) {
     const settings = useGameStore((s) => s.settings);
     const syncStatus = useGameStore((s) => s.syncStatus);
     const syncErrorMessage = useGameStore((s) => s.syncErrorMessage);
+    const ollamaStatus = useGameStore((s) => s.ollamaStatus);
     const updateSettings = useGameStore((s) => s.updateSettings);
     const saveNow = useGameStore((s) => s.saveNow);
     const retryCloudSync = useGameStore((s) => s.retryCloudSync);
     const returnToMenu = useGameStore((s) => s.returnToMenu);
+    const setOverlay = useGameStore((s) => s.setOverlay);
+    const refreshOllamaStatus = useGameStore((s) => s.refreshOllamaStatus);
 
     const [fullscreen, setFullscreen] = useState(false);
+    const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
 
     useEffect(() => {
         setFullscreen(isFullscreenActive());
+        setVoices(listLocalSpeechVoices());
+        void refreshOllamaStatus();
         const onFsChange = () => setFullscreen(isFullscreenActive());
         document.addEventListener('fullscreenchange', onFsChange);
         return () => document.removeEventListener('fullscreenchange', onFsChange);
-    }, []);
+    }, [refreshOllamaStatus]);
 
     const voiceEnabled = settings.voiceNarrationEnabled !== false;
+    const livingPreset = settings.livingWorldPreset ?? 'balanced';
+    const aiEnabled = settings.aiInferenceEnabled !== false;
+    const simSpeed = settings.simulationSpeed ?? 1;
+    const bgBudget = settings.backgroundDecisionBudget ?? 2;
+    const lowResource = settings.lowResourceMode ?? false;
 
     return (
         <div
@@ -149,6 +171,217 @@ export function SettingsModal({ onClose, inGame = false }: SettingsModalProps) {
                                 {voiceEnabled ? 'On' : 'Off'}
                             </button>
                         </div>
+                        {voiceEnabled && (
+                            <div className="mt-2.5 space-y-2 border-t border-cream/10 pt-2.5">
+                                <div className="flex items-center gap-3">
+                                    <span className="w-20 text-xs text-sand">Voice Vol</span>
+                                    <input
+                                        type="range"
+                                        min={0}
+                                        max={100}
+                                        value={Math.round((settings.voiceVolume ?? 0.9) * 100)}
+                                        onChange={(e) =>
+                                            updateSettings({
+                                                voiceVolume: Number(e.target.value) / 100,
+                                            })
+                                        }
+                                        aria-label="Voice narration volume"
+                                        className="flex-1 accent-amber"
+                                    />
+                                    <span className="w-10 text-right font-mono text-xs text-cream">
+                                        {Math.round((settings.voiceVolume ?? 0.9) * 100)}%
+                                    </span>
+                                </div>
+                                <div className="flex items-center gap-3">
+                                    <span className="w-20 text-xs text-sand">Speech Rate</span>
+                                    <input
+                                        type="range"
+                                        min={75}
+                                        max={140}
+                                        value={Math.round((settings.voiceRate ?? 1.0) * 100)}
+                                        onChange={(e) =>
+                                            updateSettings({
+                                                voiceRate: Number(e.target.value) / 100,
+                                            })
+                                        }
+                                        aria-label="Speech narration rate"
+                                        className="flex-1 accent-amber"
+                                    />
+                                    <span className="w-10 text-right font-mono text-xs text-cream">
+                                        {(settings.voiceRate ?? 1.0).toFixed(1)}x
+                                    </span>
+                                </div>
+                                {voices.length > 0 && (
+                                    <div className="flex items-center gap-3">
+                                        <span className="w-20 text-xs text-sand">Local Voice</span>
+                                        <select
+                                            value={settings.preferredVoiceUri ?? ''}
+                                            onChange={(e) =>
+                                                updateSettings({
+                                                    preferredVoiceUri: e.target.value,
+                                                })
+                                            }
+                                            aria-label="Preferred speech voice"
+                                            className="flex-1 border border-cream/25 bg-[#192D38] px-2 py-1 text-xs text-cream"
+                                        >
+                                            <option value="">System Default</option>
+                                            {voices.slice(0, 12).map((v) => (
+                                                <option key={v.voiceURI} value={v.voiceURI}>
+                                                    {v.name} ({v.lang})
+                                                </option>
+                                            ))}
+                                        </select>
+                                    </div>
+                                )}
+                            </div>
+                        )}
+                    </div>
+
+                    {/* Living World Simulation Controls */}
+                    <div
+                        data-testid="settings-living-world-section"
+                        className="space-y-3 border border-teal/40 bg-[#101C24]/90 p-3.5"
+                    >
+                        <div className="flex items-center justify-between border-b border-cream/15 pb-2">
+                            <div>
+                                <div className="flex items-center gap-1.5 font-semibold text-amber">
+                                    <Cpu className="h-3.5 w-3.5" /> Living World
+                                </div>
+                                <div className="text-xs text-sand">
+                                    Model: {ollamaStatus.model} •{' '}
+                                    <span
+                                        className={
+                                            ollamaStatus.reachable ? 'text-grass' : 'text-amber'
+                                        }
+                                    >
+                                        {ollamaStatus.reachable
+                                            ? `Connected (${ollamaStatus.latencyMs}ms)`
+                                            : 'Offline (Deterministic Fallback)'}
+                                    </span>
+                                </div>
+                            </div>
+                            <button
+                                type="button"
+                                data-testid="settings-ai-toggle-btn"
+                                onClick={() => updateSettings({ aiInferenceEnabled: !aiEnabled })}
+                                className={`border px-3 py-1 text-xs font-semibold transition ${
+                                    aiEnabled
+                                        ? 'border-teal bg-teal/20 text-teal'
+                                        : 'border-cream/30 bg-[#1E313D] text-sand'
+                                }`}
+                            >
+                                {aiEnabled ? 'AI On' : 'AI Off'}
+                            </button>
+                        </div>
+
+                        <div>
+                            <div className="mb-1.5 text-xs font-medium text-sand">
+                                Simulation Preset
+                            </div>
+                            <div className="grid grid-cols-3 gap-1.5">
+                                {(['economy', 'balanced', 'immersive'] as const).map((preset) => (
+                                    <button
+                                        key={preset}
+                                        type="button"
+                                        onClick={() =>
+                                            updateSettings({
+                                                livingWorldPreset: preset,
+                                                lowResourceMode: preset === 'economy',
+                                                backgroundDecisionBudget:
+                                                    preset === 'economy'
+                                                        ? 0
+                                                        : preset === 'balanced'
+                                                          ? 1
+                                                          : 2,
+                                            })
+                                        }
+                                        className={`border py-1 text-xs font-semibold capitalize transition ${
+                                            livingPreset === preset
+                                                ? 'border-amber bg-amber text-midnight'
+                                                : 'border-cream/30 bg-[#1E313D] text-cream hover:border-teal'
+                                        }`}
+                                    >
+                                        {preset}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+
+                        <div className="flex items-center justify-between">
+                            <span className="text-xs font-medium text-sand">Clock Speed</span>
+                            <div className="flex gap-1.5">
+                                {([0.5, 1, 2] as const).map((spd) => (
+                                    <button
+                                        key={spd}
+                                        type="button"
+                                        onClick={() => updateSettings({ simulationSpeed: spd })}
+                                        className={`border px-2.5 py-1 text-xs font-semibold transition ${
+                                            simSpeed === spd
+                                                ? 'border-teal bg-teal text-midnight'
+                                                : 'border-cream/30 bg-[#1E313D] text-cream'
+                                        }`}
+                                    >
+                                        {spd}x
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+
+                        <div className="flex items-center justify-between">
+                            <span className="text-xs font-medium text-sand">
+                                BG AI Budget ({bgBudget}/min)
+                            </span>
+                            <div className="flex gap-1.5">
+                                {[0, 1, 2].map((b) => (
+                                    <button
+                                        key={b}
+                                        type="button"
+                                        onClick={() =>
+                                            updateSettings({ backgroundDecisionBudget: b })
+                                        }
+                                        className={`border px-2.5 py-1 text-xs font-semibold transition ${
+                                            bgBudget === b
+                                                ? 'border-teal bg-teal text-midnight'
+                                                : 'border-cream/30 bg-[#1E313D] text-cream'
+                                        }`}
+                                    >
+                                        {b}/m
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+
+                        <div className="flex items-center justify-between">
+                            <span className="text-xs font-medium text-sand">Low-Resource Mode</span>
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    updateSettings({
+                                        lowResourceMode: !lowResource,
+                                        livingWorldPreset: !lowResource ? 'economy' : 'balanced',
+                                    })
+                                }
+                                className={`border px-3 py-1 text-xs font-semibold transition ${
+                                    lowResource
+                                        ? 'border-amber bg-amber/20 text-amber'
+                                        : 'border-cream/30 bg-[#1E313D] text-sand'
+                                }`}
+                            >
+                                {lowResource ? 'Enabled' : 'Off'}
+                            </button>
+                        </div>
+
+                        {process.env.NODE_ENV === 'development' && inGame && (
+                            <button
+                                type="button"
+                                data-testid="settings-dev-inspector-btn"
+                                onClick={() => setOverlay('dev_diagnostics')}
+                                className="flex w-full items-center justify-center gap-1.5 border border-amber/60 bg-amber/15 py-1.5 text-xs font-bold text-amber hover:bg-amber hover:text-midnight"
+                            >
+                                <Server className="h-3.5 w-3.5" />
+                                Open Dev Simulation Inspector
+                            </button>
+                        )}
                     </div>
 
                     {/* Typewriter toggle & speed */}

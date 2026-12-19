@@ -255,7 +255,7 @@ describe('TRACE-007 Backend Schema, Validation, Auth Ownership, Cloud Sync & R2 
             rawSave: legacyV1Save,
         });
         expect(imported.save.revision).toBe(1);
-        expect(imported.save.snapshot.version).toBe(6);
+        expect(imported.save.snapshot.version).toBe(8);
         expect(imported.save.snapshot.playerName).toBe('Samira Guest');
 
         const aliceChars = await listCharactersForUser(aliceId);

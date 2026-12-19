@@ -14,6 +14,13 @@ export const VALID_MAP_IDS = [
     'engineering_dept',
     'security_dept',
     'forensics_lab',
+    'residence_chen',
+    'residence_brooks',
+    'residence_hale_shop',
+    'residence_bennett',
+    'residence_mercer',
+    'novabank',
+    'novamart',
 ] as const satisfies readonly MapId[];
 
 export const VALID_MISSION_IDS = [
@@ -179,7 +186,7 @@ const securityIncidentProgressSchema = z.object({
 
 export const saveSnapshotSchema = z
     .object({
-        version: z.literal(6),
+        version: z.union([z.literal(6), z.literal(7), z.literal(8)]),
         characterId: z.string().trim().min(1).max(64),
         employeeId: z.string().trim().min(1).max(32),
         playerName: z.string().trim().min(1).max(MAX_DISPLAY_NAME_CHARS),
@@ -357,6 +364,8 @@ export const saveSnapshotSchema = z
             .refine((r) => Object.keys(r).length <= 25, {
                 message: 'Too many detection progress rows',
             }),
+        livingWorld: z.record(z.string(), z.unknown()).optional(),
+        economy: z.record(z.string(), z.unknown()).optional(),
         updatedAt: safeShortStr(64),
     })
     .refine((val) => new TextEncoder().encode(JSON.stringify(val)).byteLength <= MAX_SAVE_BYTES, {
@@ -420,6 +429,14 @@ export const gameSettingsInputSchema: z.ZodType<GameSettings> = z.object({
     musicVolume: z.number().finite().min(0).max(1),
     ambienceEnabled: z.boolean(),
     voiceNarrationEnabled: z.boolean().optional(),
+    voiceVolume: z.number().finite().min(0).max(1).optional(),
+    voiceRate: z.number().finite().min(0.7).max(1.5).optional(),
+    preferredVoiceUri: z.string().max(160).optional(),
+    livingWorldPreset: z.enum(['economy', 'balanced', 'immersive']).optional(),
+    aiInferenceEnabled: z.boolean().optional(),
+    simulationSpeed: z.union([z.literal(0.5), z.literal(1), z.literal(2)]).optional(),
+    backgroundDecisionBudget: z.number().int().min(0).max(2).optional(),
+    lowResourceMode: z.boolean().optional(),
     textSpeed: z.enum(['normal', 'fast']),
     typewriterEnabled: z.boolean(),
     reducedMotion: z.boolean(),

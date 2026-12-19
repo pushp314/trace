@@ -5,6 +5,9 @@ import { EMPLOYEE_ID_TILE_GID } from '@/content/maps/apartmentMap';
 import { FIRST_GID, getCell } from '@/content/maps/mapBuilder';
 import { worldManager } from '@/content/maps/worldMaps';
 import { WORLD_NPCS } from '@/content/npcs/worldNpcs';
+import { getAutonomousCitizensInMap } from '@/features/living-world/AgentManager';
+import { canPlayerEnterResidence } from '@/features/living-world/AgentScheduler';
+import { getCitizenByNpcId } from '@/features/living-world/citizensCatalog';
 import { EventBus } from '@/game/EventBus';
 import { registerCharacterAnimations } from '@/game/systems/characterAnimations';
 import { evaluateDialogueCondition } from '@/game/systems/DialogueEngine';
@@ -171,13 +174,24 @@ export class WorldScene extends Scene {
             selectedChoices: state.selectedChoices,
         };
 
+        const spawnedNpcIds = new Set<string>();
+
         for (const placement of this.mapDef.npcs) {
             if (placement.condition && !evaluateDialogueCondition(placement.condition, evalCtx)) {
+                continue;
+            }
+            const citizenId = getCitizenByNpcId(placement.npcId);
+            if (
+                citizenId &&
+                evalCtx.completedObjectives.includes('speak_to_colleague') &&
+                state.livingWorld.agents[citizenId].currentLocation !== this.mapDef.id
+            ) {
                 continue;
             }
             const npcDef = WORLD_NPCS[placement.npcId];
             if (!npcDef) continue;
 
+            spawnedNpcIds.add(npcDef.id);
             registerCharacterAnimations(this.anims, npcDef.spriteKey);
 
             const npcSprite = this.physics.add
@@ -200,6 +214,41 @@ export class WorldScene extends Scene {
                 facing: placement.facing,
                 interactionRadius: npcDef.interactionRadius ?? 32,
                 waypoints: placement.waypoints,
+                waypointIndex: 0,
+                pauseRemainingMs: 400,
+            });
+        }
+
+        // Dynamically spawn autonomous AI citizens whose schedule currently places them on this map
+        for (const agent of getAutonomousCitizensInMap(state.livingWorld, this.mapDef.id)) {
+            if (spawnedNpcIds.has(agent.npcId)) continue;
+            const npcDef = WORLD_NPCS[agent.npcId];
+            if (!npcDef) continue;
+
+            spawnedNpcIds.add(npcDef.id);
+            registerCharacterAnimations(this.anims, npcDef.spriteKey);
+            const tileX = Math.max(2, Math.min(this.mapDef.width - 3, agent.currentTile.x));
+            const tileY = Math.max(2, Math.min(this.mapDef.height - 3, agent.currentTile.y));
+
+            const npcSprite = this.physics.add
+                .sprite(tileX * ts + 8, tileY * ts + 12, npcDef.spriteKey, 0)
+                .setOrigin(0.5, 23 / 32)
+                .setImmovable(true);
+            npcSprite.setBodySize(12, 8).setOffset(10, 16);
+            npcSprite.setDepth(computeDepthFromY(npcSprite.y));
+            npcSprite.play(`${npcDef.spriteKey}-idle-down`);
+            const npcShadow = this.add
+                .ellipse(npcSprite.x, npcSprite.y + 1, 11, 5, 0x0b141a, 0.38)
+                .setDepth(computeDepthFromY(npcSprite.y) - 1);
+
+            this.npcs.push({
+                npcId: npcDef.id,
+                name: npcDef.name,
+                spriteKey: npcDef.spriteKey,
+                sprite: npcSprite,
+                shadow: npcShadow,
+                facing: 'down',
+                interactionRadius: npcDef.interactionRadius ?? 36,
                 waypointIndex: 0,
                 pauseRemainingMs: 400,
             });
@@ -675,6 +724,31 @@ export class WorldScene extends Scene {
                 },
             };
             store.startDialogue(wrongMsg);
+            return;
+        }
+
+        const residenceAccess = canPlayerEnterResidence(
+            zone.targetMapId,
+            store.livingWorld.clock,
+            store.livingWorld.agents,
+        );
+        if (!residenceAccess.allowed) {
+            this.portalBlockedCooldownMs = 1400;
+            store.startDialogue({
+                id: `residence_locked_${zone.id}`,
+                startNodeId: 'rl_1',
+                nodes: {
+                    rl_1: {
+                        id: 'rl_1',
+                        speaker: 'Door Intercom',
+                        speakerRole: 'Private Residence Access',
+                        portrait: '/assets/portraits/portrait-system.png',
+                        text:
+                            residenceAccess.reason ??
+                            'Visiting hours are closed right now. Try coming back during the day.',
+                    },
+                },
+            });
             return;
         }
 

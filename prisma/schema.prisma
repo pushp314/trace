@@ -402,3 +402,42 @@ model EconomicEvent {
   @@unique([characterId, eventId])
   @@index([characterId, active])
 }
+
+// ---------------------------------------------------------------------------
+// TRACE-011 Public Beta Feedback, Private Admin Triage & MVP Metrics
+// ---------------------------------------------------------------------------
+
+model FeedbackSubmission {
+  id              String   @id @default(cuid())
+  userId          String?
+  isGuest         Boolean  @default(true)
+  rating          Int
+  category        String
+  message         String
+  career          String?
+  contactEmail    String?
+  diagnosticsJson Json?
+  consentDiagnostics Boolean @default(false)
+  appVersion      String   @default("1.0.0-beta.1")
+  status          String   @default("new")
+  severity        String   @default("medium")
+  adminNotes      String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([status, category, createdAt])
+  @@index([createdAt])
+}
+
+model MvpMetricEvent {
+  id         String   @id @default(cuid())
+  eventName  String
+  career     String?
+  mapId      String?
+  sessionTag String?
+  appVersion String   @default("1.0.0-beta.1")
+  createdAt  DateTime @default(now())
+
+  @@index([eventName, createdAt])
+  @@index([createdAt])
+}

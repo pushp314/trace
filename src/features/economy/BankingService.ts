@@ -56,9 +56,7 @@ export function transferBetweenOwnedPlayerAccounts(
         amount: params.amount,
         day: params.day,
         worldMinute: params.worldMinute,
-        description:
-            params.memo?.trim() ||
-            `NovaBank transfer: ${fromAcct.name} -> ${toAcct.name}`,
+        description: params.memo?.trim() || `NovaBank transfer: ${fromAcct.name} -> ${toAcct.name}`,
     });
 }
 

@@ -1,7 +1,14 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { ArrowRightLeft, Building2, CheckCircle2, LifeBuoy, Search, ShieldCheck } from 'lucide-react';
+import {
+    ArrowRightLeft,
+    Building2,
+    CheckCircle2,
+    LifeBuoy,
+    Search,
+    ShieldCheck,
+} from 'lucide-react';
 import {
     filterPlayerTransactions,
     getPlayerAccounts,
@@ -251,7 +258,9 @@ export function NovaBankApp() {
                                     </span>
                                     <button
                                         type="button"
-                                        onClick={() => setFeedback(payBillNow(bill.expenseId).message)}
+                                        onClick={() =>
+                                            setFeedback(payBillNow(bill.expenseId).message)
+                                        }
                                         className="border border-teal/60 px-2 py-0.5 text-[11px] text-teal hover:bg-teal hover:text-midnight"
                                     >
                                         Pay Now

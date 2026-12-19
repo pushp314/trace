@@ -32,10 +32,7 @@ export function processScheduledPayroll(
     let paidCount = 0;
     let totalPaidNc = 0;
 
-    while (
-        currentDay >= nextContract.nextPaydayDay &&
-        paidCount < MAX_CATCHUP_PAYROLL_CYCLES
-    ) {
+    while (currentDay >= nextContract.nextPaydayDay && paidCount < MAX_CATCHUP_PAYROLL_CYCLES) {
         const payDay = nextContract.nextPaydayDay;
         const payrollId = `pay_${nextContract.contractId}_day_${payDay}`;
         if (nextState.payrollRecords.some((r) => r.payrollId === payrollId)) {

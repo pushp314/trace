@@ -18,6 +18,8 @@ Development follows strict milestone-by-milestone execution. Each milestone is i
 | **TRACE-007: Database, Authentication, Cloud Saves & Media Infrastructure** | PostgreSQL + Prisma ORM, Auth.js v5 database sessions + optional GitHub/Google OAuth, 3-character profiles, cloud checkpoint sync, optimistic concurrency conflict resolution, guest migration, `AccountProfileModal` / HUD status, Cloudflare R2 asset sync script | **Completed** |
 | **TRACE-008: Game Polish, QA & Production Release (`v1.0 Alpha`)** | Story convergence & Project MIRROR cliffhanger debrief, contact shadows & zone ambience tinting, lazy-loaded TRACE OS/UI chunks, structured redacting logger & `/api/health` readiness, Docker/Compose + Nginx + GitHub Actions CI + PostgreSQL backup/restore verification, responsive layout & 13 release screenshots | **Completed (v1.0 Alpha)** |
 | **TRACE-009: Living World Simulation & Autonomous AI Citizens** | Persistent `WorldClock`, 5 autonomous citizens (**Maya Chen**, **Daniel Brooks**, **Victor Hale**, **Sofia Bennett**, **Noah Mercer**) + family NPCs, 5 enterable `18×14` residences, integer `EconomyEngine`, bounded memory + epistemic isolation, serialized local Ollama (`qwen2.5-coder:7b`) + `DeterministicFallbackProvider`, **Citizens `[L]`** free-text dialogue, Web Speech narration, Fullscreen/`[E]`/CTA UX polish, `CitizenAgentState`/`CitizenMemory` PostgreSQL tables, and dev diagnostics inspector | **Completed** |
+| **TRACE-010: Economy, Banking, Employment & Commerce** | Authoritative Nova Credits (`NC`), double-entry `TransactionLedger`, playable **NovaBank** (`22×16`) & **NovaMart** (`22×16`), upgraded **Victor's Electronics**, TRACE OS **NovaBank** / **Personal Finance** / **CareerHub** / **NovaCity Stores**, configurable salary tiers (`22k–200k NC`), calendar payroll catch-up, scheduled household bills & civic relief, daily P&L restocking, `ECO-001..004`, Save `v8`, and 12 relational PostgreSQL economy models | **Completed** |
+| **TRACE-011: Final MVP, Public Beta & Production Readiness (`v1.0.0-beta.1`)** | Public landing showcase (`/`), Field Guide onboarding help, dual AI modes (`PUBLIC_SIMULATION` vs `LOCAL_AI`), guest/auth Beta Feedback loop (`FeedbackModal`, `/api/feedback`), fail-closed maintainer triage (`/admin/feedback`), minimal opt-out funnel metrics (`/api/metrics`), `/privacy` disclosure, updated Docker/Nginx/DB verification, and beta release QA | **Completed (v1.0.0-beta.1)** |
 
 ---
 
@@ -53,5 +55,11 @@ Development follows strict milestone-by-milestone execution. Each milestone is i
 9. **TRACE-009 — Living World Simulation and Autonomous AI Citizens** *(Completed)*
    - 5 persistent citizens across 5 enterable Maple Row & Loft interiors (`18×14`), family NPCs, `WorldClock` + sleep time-skip, capped offline catch-up (`<= 720m`), integer economy, strict `AgentActionValidator`, `BoundedSerialInferenceQueue` (`qwen2.5-coder:7b` `num_ctx: 2048`), **Citizens `[L]`** free-text dialogue modal, Web Speech dialogue narration, Fullscreen & modal readability polish, `CitizenAgentState`/`CitizenMemory` DB tables, and Living World presets.
 
-10. **TRACE-010 / Post-Alpha Act II (`Planned Future Expansion`)**
+10. **TRACE-010 — Economy, Banking, Employment and Commerce** *(Completed)*
+   - Authoritative integer Nova Credits (`NC`), balanced `TransactionLedger`, playable **NovaBank** & **NovaMart**, upgraded **Victor's Electronics**, TRACE OS banking/employment/finance/commerce apps, configurable payroll & scheduled expenses, daily business restocking & P&L, citizen wallet syncing, 4 `ECO` missions, 12 PostgreSQL economy tables, and Save `v8` migration.
+
+11. **TRACE-011 — Final MVP, Public Beta and Production Readiness (`v1.0.0-beta.1`)** *(Completed)*
+   - Public landing showcase on `/` with career previews & screenshots, interactive `HelpOnboardingModal`, `/privacy` disclosure, `FeedbackModal` + PostgreSQL feedback & metrics models, fail-closed `/admin/feedback` maintainer triage + CSV export, `PUBLIC_SIMULATION` production AI default, and Release Readiness verification.
+
+12. **Post-Beta Act II (`Planned Future Expansion`)**
    - Unmasking Sublevel `MIRR-0X` & **The Archivist**, additional Nova City districts & Café interior, Howler.js streaming music tracks, and live VPS deployment upon explicit approval.

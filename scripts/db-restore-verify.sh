@@ -85,14 +85,14 @@ fi
 echo "Restoring dump..."
 pg_restore --no-owner --no-acl --dbname="${RESTORE_CONN}" "${DUMP_PATH}"
 
-TABLE_COUNT="$(psql "${RESTORE_CONN}" -tAc "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_name IN ('User','Account','Session','Character','GameSave','PlayerPreferences','_prisma_migrations');")"
+TABLE_COUNT="$(psql "${RESTORE_CONN}" -tAc "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_name IN ('User','Account','Session','Character','GameSave','PlayerPreferences','CitizenAgentState','EconomicAccount','FeedbackSubmission','MvpMetricEvent','_prisma_migrations');")"
 MIGRATION_COUNT="$(psql "${RESTORE_CONN}" -tAc "SELECT count(*) FROM \"_prisma_migrations\";")"
 
-echo "Verified core tables present: ${TABLE_COUNT}/7"
+echo "Verified core tables present: ${TABLE_COUNT}/11"
 echo "Verified applied Prisma migrations: ${MIGRATION_COUNT}"
 
-if [[ "${TABLE_COUNT}" -lt 7 ]]; then
-    echo "ERROR: Expected 7 core tables in restored database, found ${TABLE_COUNT}." >&2
+if [[ "${TABLE_COUNT}" -lt 11 ]]; then
+    echo "ERROR: Expected 11 core tables in restored database, found ${TABLE_COUNT}." >&2
     exit 1
 fi
 

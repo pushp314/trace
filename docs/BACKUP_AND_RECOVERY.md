@@ -25,7 +25,7 @@ Backups default to `chmod 600` and `/backups` + `*.dump` are gitignored so snaps
    - a temporary `trace_restore_verify` database (when `RESTORE_ADMIN_URL` is provided by a DB administrator/VPS superuser), **or**
    - an empty isolated shadow database (`SHADOW_DATABASE_URL`, e.g., `trace_shadow`) when running with a minimally privileged application role (`trace_app`) that lacks `CREATEDB`.
 3. Refuses to touch `DATABASE_URL` or any non-empty target database.
-4. Verifies all **7 core schema tables** (`User`, `Account`, `Session`, `Character`, `GameSave`, `PlayerPreferences`, `_prisma_migrations`) and counts applied `_prisma_migrations` entries.
+4. Verifies all **11 core & release schema tables** (`User`, `Account`, `Session`, `Character`, `GameSave`, `PlayerPreferences`, `CitizenAgentState`, `EconomicAccount`, `FeedbackSubmission`, `MvpMetricEvent`, `_prisma_migrations`) and counts applied `_prisma_migrations` entries.
 5. Cleans up the temporary target database/schema on exit.
 
 Run locally or in ops maintenance windows:

@@ -85,8 +85,7 @@ export function executeLedgerTransaction(
         };
     }
 
-    const allowNegative =
-        Boolean(input.allowTreasuryOverdraft) && source.ownerType === 'system';
+    const allowNegative = Boolean(input.allowTreasuryOverdraft) && source.ownerType === 'system';
     if (!allowNegative && source.balance < input.amount) {
         return {
             applied: false,

@@ -57,12 +57,20 @@ export async function loadEconomyStateFromDb(userId: string, characterId: string
         }),
         prisma.employer.findMany({ where: { characterId } }),
         prisma.employmentContract.findMany({ where: { characterId } }),
-        prisma.payrollRecord.findMany({ where: { characterId }, orderBy: { day: 'desc' }, take: 30 }),
+        prisma.payrollRecord.findMany({
+            where: { characterId },
+            orderBy: { day: 'desc' },
+            take: 30,
+        }),
         prisma.scheduledExpense.findMany({ where: { characterId } }),
         prisma.business.findMany({ where: { characterId } }),
         prisma.product.findMany({ where: { characterId } }),
         prisma.shopInventory.findMany({ where: { characterId } }),
-        prisma.purchaseRecord.findMany({ where: { characterId }, orderBy: { day: 'desc' }, take: 60 }),
+        prisma.purchaseRecord.findMany({
+            where: { characterId },
+            orderBy: { day: 'desc' },
+            take: 60,
+        }),
         prisma.economicEvent.findMany({ where: { characterId } }),
     ]);
 
@@ -344,10 +352,7 @@ export async function syncEconomyStateToDb(
     });
 }
 
-export async function executeAuthoritativeBankTransferInDb(
-    userId: string,
-    rawInput: unknown,
-) {
+export async function executeAuthoritativeBankTransferInDb(userId: string, rawInput: unknown) {
     const input = dbTransferSchema.parse(rawInput);
     if (input.fromAccountId === input.toAccountId) {
         throw new ApiError(400, 'INVALID_TRANSFER', 'Source and destination accounts must differ.');
@@ -370,10 +375,20 @@ export async function executeAuthoritativeBankTransferInDb(
 
         const [fromAcct, toAcct] = await Promise.all([
             tx.economicAccount.findUnique({
-                where: { characterId_accountId: { characterId: input.characterId, accountId: input.fromAccountId } },
+                where: {
+                    characterId_accountId: {
+                        characterId: input.characterId,
+                        accountId: input.fromAccountId,
+                    },
+                },
             }),
             tx.economicAccount.findUnique({
-                where: { characterId_accountId: { characterId: input.characterId, accountId: input.toAccountId } },
+                where: {
+                    characterId_accountId: {
+                        characterId: input.characterId,
+                        accountId: input.toAccountId,
+                    },
+                },
             }),
         ]);
 
@@ -381,10 +396,18 @@ export async function executeAuthoritativeBankTransferInDb(
             throw new ApiError(404, 'ACCOUNT_NOT_FOUND', 'One or both accounts were not found.');
         }
         if (fromAcct.ownerType !== 'player' || toAcct.ownerType !== 'player') {
-            throw new ApiError(403, 'FORBIDDEN_ACCOUNT', 'Self-transfers require player-owned accounts.');
+            throw new ApiError(
+                403,
+                'FORBIDDEN_ACCOUNT',
+                'Self-transfers require player-owned accounts.',
+            );
         }
         if (fromAcct.balance < input.amount) {
-            throw new ApiError(409, 'INSUFFICIENT_FUNDS', 'Insufficient NC funds in source account.');
+            throw new ApiError(
+                409,
+                'INSUFFICIENT_FUNDS',
+                'Insufficient NC funds in source account.',
+            );
         }
 
         const updatedFrom = await tx.economicAccount.update({
@@ -411,7 +434,11 @@ export async function executeAuthoritativeBankTransferInDb(
                 description: input.memo || `NovaBank transfer: ${fromAcct.name} -> ${toAcct.name}`,
                 entries: {
                     create: [
-                        { accountId: input.fromAccountId, direction: 'debit', amount: input.amount },
+                        {
+                            accountId: input.fromAccountId,
+                            direction: 'debit',
+                            amount: input.amount,
+                        },
                         { accountId: input.toAccountId, direction: 'credit', amount: input.amount },
                     ],
                 },

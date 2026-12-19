@@ -99,6 +99,7 @@ import { grantRewardBundle, type RewardTargetState } from '@/game/systems/Reward
 import { evaluateSkillNode } from '@/game/systems/SkillTreeEngine';
 import { playSfx, startAmbience, stopAmbience, syncAmbienceSettings } from '@/lib/audio/sfx';
 import { gameEvents } from '@/lib/events/gameEvents';
+import { emitMvpMetric } from '@/lib/telemetry/mvpMetrics';
 import {
     clearLocalSave,
     createInitialReputation,
@@ -224,6 +225,7 @@ export interface GameState {
     activeCitizenChatId: CitizenId | null;
     citizenChatBusy: boolean;
     ollamaStatus: {
+        aiMode: 'LOCAL_AI' | 'PUBLIC_SIMULATION';
         reachable: boolean;
         model: string;
         serverAiEnabled: boolean;
@@ -400,7 +402,10 @@ export interface GameState {
     ) => { ok: boolean; message: string };
     payBillNow: (expenseId: string) => { ok: boolean; message: string };
     claimReliefAssistance: () => { ok: boolean; message: string };
-    purchaseProductInShop: (productId: string, quantity?: number) => { ok: boolean; message: string };
+    purchaseProductInShop: (
+        productId: string,
+        quantity?: number,
+    ) => { ok: boolean; message: string };
     applyForJobOffer: (offerId: string) => { ok: boolean; message: string };
     requestLeaveDay: () => { ok: boolean; message: string };
     resignJobContract: () => { ok: boolean; message: string };
@@ -777,6 +782,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     activeCitizenChatId: null,
     citizenChatBusy: false,
     ollamaStatus: {
+        aiMode: 'PUBLIC_SIMULATION',
         reachable: false,
         model: 'qwen2.5-coder:7b',
         serverAiEnabled: false,
@@ -1187,6 +1193,16 @@ export const useGameStore = create<GameState>((set, get) => ({
             syncErrorMessage: null,
             toastMessage: 'Quest Started: A New Beginning',
         });
+        emitMvpMetric('game_started', {
+            metricsEnabled: get().settings.metricsEnabled,
+            career,
+            mapId: 'apartment',
+        });
+        emitMvpMetric('career_selected', {
+            metricsEnabled: get().settings.metricsEnabled,
+            career,
+            mapId: 'apartment',
+        });
     },
 
     continueSavedGame: () => {
@@ -1427,7 +1443,14 @@ export const useGameStore = create<GameState>((set, get) => ({
         if (objectiveId === 'enter_assigned_department') nextFlags.enteredDepartment = true;
         if (objectiveId === 'meet_assigned_mentor') nextFlags.metMentor = true;
         if (objectiveId === 'speak_to_colleague') nextFlags.spokeToColleague = true;
-        if (objectiveId === 'locate_assigned_workstation') nextFlags.locatedWorkstation = true;
+        if (objectiveId === 'locate_assigned_workstation') {
+            nextFlags.locatedWorkstation = true;
+            emitMvpMetric('intro_completed', {
+                metricsEnabled: state.settings.metricsEnabled,
+                career: state.career,
+                mapId: state.currentMap,
+            });
+        }
 
         set({
             completedObjectives: nextObjectives,
@@ -1855,6 +1878,13 @@ export const useGameStore = create<GameState>((set, get) => ({
 
         if (missionId && !state.unlockedMissions.includes(missionId)) {
             set({ unlockedMissions: [...state.unlockedMissions, missionId] });
+            if (missionId === 'py_001' || missionId === 'sec_001') {
+                emitMvpMetric('first_mission_started', {
+                    metricsEnabled: state.settings.metricsEnabled,
+                    career: state.career,
+                    mapId,
+                });
+            }
         }
 
         if (mapId === careerDef.departmentMapId) {
@@ -2295,12 +2325,24 @@ export const useGameStore = create<GameState>((set, get) => ({
             });
         }
 
+        if (missionId === 'py_001') {
+            emitMvpMetric('first_mission_completed', {
+                metricsEnabled: get().settings.metricsEnabled,
+                career: get().career,
+                mapId: get().currentMap,
+            });
+        }
         if (missionId === 'py_003') {
             set({
                 storyProgress: {
                     ...get().storyProgress,
                     completedAlphaCampaign: true,
                 },
+            });
+            emitMvpMetric('campaign_completed', {
+                metricsEnabled: get().settings.metricsEnabled,
+                career: get().career,
+                mapId: get().currentMap,
             });
             get().pushNotification({
                 dedupeKey: 'alpha_cliffhanger_n',
@@ -2804,12 +2846,24 @@ export const useGameStore = create<GameState>((set, get) => ({
             });
         }
 
+        if (spec.missionId === 'sec_001') {
+            emitMvpMetric('first_mission_completed', {
+                metricsEnabled: get().settings.metricsEnabled,
+                career: get().career,
+                mapId: get().currentMap,
+            });
+        }
         if (spec.missionId === 'sec_003') {
             set({
                 storyProgress: {
                     ...get().storyProgress,
                     completedAlphaCampaign: true,
                 },
+            });
+            emitMvpMetric('campaign_completed', {
+                metricsEnabled: get().settings.metricsEnabled,
+                career: get().career,
+                mapId: get().currentMap,
             });
             get().pushNotification({
                 dedupeKey: 'alpha_cliffhanger_n',
@@ -3390,8 +3444,7 @@ export const useGameStore = create<GameState>((set, get) => ({
             economy: ecoStep.economy,
             credits: authoritativeCredits,
             toastMessage:
-                ecoStep.notifications[0] ??
-                `Woke up rested: ${formatWorldClock(stepped.clock)}`,
+                ecoStep.notifications[0] ?? `Woke up rested: ${formatWorldClock(stepped.clock)}`,
         });
         if (ecoStep.economy.payrollRecords.length > 0) {
             get().completeObjective('eco001_receive_salary');
@@ -3569,6 +3622,7 @@ export const useGameStore = create<GameState>((set, get) => ({
             const res = await fetch('/api/living-world/status', { cache: 'no-store' });
             if (!res.ok) return;
             const json = (await res.json()) as {
+                aiMode?: 'LOCAL_AI' | 'PUBLIC_SIMULATION';
                 ollamaReachable?: boolean;
                 configuredModel?: string;
                 serverAiEnabled?: boolean;
@@ -3576,6 +3630,7 @@ export const useGameStore = create<GameState>((set, get) => ({
             };
             set({
                 ollamaStatus: {
+                    aiMode: json.aiMode === 'LOCAL_AI' ? 'LOCAL_AI' : 'PUBLIC_SIMULATION',
                     reachable: Boolean(json.ollamaReachable),
                     model: json.configuredModel ?? 'qwen2.5-coder:7b',
                     serverAiEnabled: Boolean(json.serverAiEnabled),
@@ -3676,8 +3731,9 @@ export const useGameStore = create<GameState>((set, get) => ({
             syncedAgents.victor_hale = {
                 ...syncedAgents.victor_hale,
                 balance:
-                    res.state.accounts[state.economy.citizenProfiles.victor_hale?.checkingAccountId ?? '']
-                        ?.balance ?? syncedAgents.victor_hale.balance,
+                    res.state.accounts[
+                        state.economy.citizenProfiles.victor_hale?.checkingAccountId ?? ''
+                    ]?.balance ?? syncedAgents.victor_hale.balance,
             };
         }
         set({

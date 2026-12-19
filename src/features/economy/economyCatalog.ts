@@ -203,7 +203,8 @@ export function createInitialShopProducts(): Record<string, ShopProductRecord> {
             restockCost: 40,
             lastRestockedDay: 1,
             benefitType: 'inventory_tool',
-            benefitSummary: 'Prepared lunch box stored in Bag; cuts afternoon fatigue during long shifts.',
+            benefitSummary:
+                'Prepared lunch box stored in Bag; cuts afternoon fatigue during long shifts.',
             decorative: false,
         },
         prod_nm_coldbrew: {
@@ -239,7 +240,8 @@ export function createInitialShopProducts(): Record<string, ShopProductRecord> {
             restockCost: 140,
             lastRestockedDay: 1,
             benefitType: 'grocery_discount',
-            benefitSummary: 'Settles 200 NC off your upcoming Apartment Grocery Bill immediately on purchase.',
+            benefitSummary:
+                'Settles 200 NC off your upcoming Apartment Grocery Bill immediately on purchase.',
             decorative: false,
         },
         prod_nm_cleanpack: {
@@ -257,7 +259,8 @@ export function createInitialShopProducts(): Record<string, ShopProductRecord> {
             restockCost: 75,
             lastRestockedDay: 1,
             benefitType: 'decorative',
-            benefitSummary: 'Decorative & apartment upkeep supplies stored in inventory (no gameplay stat bonus).',
+            benefitSummary:
+                'Decorative & apartment upkeep supplies stored in inventory (no gameplay stat bonus).',
             decorative: true,
         },
         prod_nm_fieldpad: {
@@ -295,7 +298,8 @@ export function createInitialShopProducts(): Record<string, ShopProductRecord> {
             restockCost: 390,
             lastRestockedDay: 1,
             benefitType: 'code_bonus_xp',
-            benefitSummary: 'Tactile workstation peripheral; grants +10 XP bonus on assignment completions.',
+            benefitSummary:
+                'Tactile workstation peripheral; grants +10 XP bonus on assignment completions.',
             decorative: false,
         },
         prod_ve_monitor: {
@@ -313,7 +317,8 @@ export function createInitialShopProducts(): Record<string, ShopProductRecord> {
             restockCost: 1_200,
             lastRestockedDay: 1,
             benefitType: 'workstation_upgrade',
-            benefitSummary: 'High-contrast secondary display satisfying ECO-002 workstation upgrade.',
+            benefitSummary:
+                'High-contrast secondary display satisfying ECO-002 workstation upgrade.',
             decorative: false,
         },
         prod_ve_ssd: {
@@ -367,7 +372,8 @@ export function createInitialShopProducts(): Record<string, ShopProductRecord> {
             restockCost: 2_100,
             lastRestockedDay: 1,
             benefitType: 'code_bonus_xp',
-            benefitSummary: '32 GB workstation memory & copper cooling module (+15 XP mission completion bonus).',
+            benefitSummary:
+                '32 GB workstation memory & copper cooling module (+15 XP mission completion bonus).',
             decorative: false,
         },
         prod_ve_netkit: {
@@ -385,7 +391,8 @@ export function createInitialShopProducts(): Record<string, ShopProductRecord> {
             restockCost: 900,
             lastRestockedDay: 1,
             benefitType: 'security_study_bonus',
-            benefitSummary: 'Managed switch & packet-capture lab kit (+15 XP security investigation bonus).',
+            benefitSummary:
+                'Managed switch & packet-capture lab kit (+15 XP security investigation bonus).',
             decorative: false,
         },
     };

@@ -136,7 +136,12 @@ export const TRACE_OS_APPS: Record<TraceOsAppId, TraceOsAppDefinition> = {
         shortLabel: 'Knowledge',
         description: 'Career reference articles, real workplace examples, and debugging guides.',
         iconName: 'book',
-        workstations: ['ws_apartment_pc', 'ws_engineering_b2', 'ws_security_a2', 'ws_novabank_kiosk'],
+        workstations: [
+            'ws_apartment_pc',
+            'ws_engineering_b2',
+            'ws_security_a2',
+            'ws_novabank_kiosk',
+        ],
         defaultWidth: 780,
         defaultHeight: 480,
         singleton: true,
@@ -150,7 +155,12 @@ export const TRACE_OS_APPS: Record<TraceOsAppId, TraceOsAppDefinition> = {
         description:
             'Quick view of active quest objectives and Nova City locations inside TRACE OS.',
         iconName: 'compass',
-        workstations: ['ws_apartment_pc', 'ws_engineering_b2', 'ws_security_a2', 'ws_novabank_kiosk'],
+        workstations: [
+            'ws_apartment_pc',
+            'ws_engineering_b2',
+            'ws_security_a2',
+            'ws_novabank_kiosk',
+        ],
         defaultWidth: 680,
         defaultHeight: 440,
         singleton: true,

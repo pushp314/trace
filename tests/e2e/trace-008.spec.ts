@@ -327,7 +327,7 @@ test.describe('TRACE-008 — Release QA, Health, Responsive Layout, Alpha Debrie
             requestId: string;
         };
         expect(healthJson.status).toBe('ready');
-        expect(healthJson.version).toBe('1.0.0-alpha');
+        expect(healthJson.version).toBe('1.0.0-beta.1');
         expect(healthJson.database).toBe('connected');
         expect(healthJson.requestId).toBeTruthy();
 
@@ -344,7 +344,7 @@ test.describe('TRACE-008 — Release QA, Health, Responsive Layout, Alpha Debrie
             window.localStorage.removeItem('trace_save_v5');
         });
         await page.reload();
-        await expect(page.getByText('TRACE v1.0 Alpha')).toBeVisible();
+        await expect(page.getByText('TRACE v1.0.0-beta.1').first()).toBeVisible();
         await page.waitForTimeout(450);
         await page.screenshot({ path: path.join(RELEASE_SCREENSHOT_DIR, '01-main-menu.png') });
 

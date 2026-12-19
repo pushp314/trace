@@ -1,6 +1,6 @@
 # TRACE — Technical Architecture
 
-## 1. Current Implementation Status (`TRACE-009 / Living World Update`)
+## 1. Current Implementation Status (`TRACE-010 / Economy Update`)
 
 TRACE runs on **Next.js 15 App Router** (`next@15.5.31`, `react@19.0.0`, `phaser@4.0.0`, `typescript@^5` strict mode, Tailwind CSS v4, Zustand v5, Prisma ORM v6 + PostgreSQL, Auth.js v5, Zod, `@aws-sdk/client-s3`, `@monaco-editor/react` + `monaco-editor`, `pyodide`):
 
@@ -9,7 +9,9 @@ TRACE runs on **Next.js 15 App Router** (`next@15.5.31`, `react@19.0.0`, `phaser
   - [next.config.mjs](../next.config.mjs) uses `distDir: process.env.NEXT_DIST_DIR || '.next'`; `npm run dev` targets `.next-dev/` so development servers never collide with `npm run build` / Playwright `.next/` outputs.
 - **Phaser World Engine (`src/game/`)**:
   - [src/game/main.ts](../src/game/main.ts) — `384×216` logical canvas, `pixelArt: true`, `antialias: false`, `roundPixels: true`, `audio: { noAudio: true }` (audio handled cleanly via WebAudio synthesizer in `src/lib/audio/sfx.ts` so HMR/StrictMode teardowns cannot close an active `AudioContext`), Arcade Physics (`gravity: 0`).
-  - [src/game/scenes/WorldScene.ts](../src/game/scenes/WorldScene.ts) & [src/game/systems/WorldManager.ts](../src/game/systems/WorldManager.ts) — Reusable multi-map loader (`apartment`, `nova_city`, `acme_reception`, `engineering_dept`, `security_dept`, `forensics_lab`, and 5 Maple Row `residence_*` interiors), NPC waypoint patrols, fade transitions, crisp sans-serif `[E]` prompts, and keyboard lock when UI overlays or TRACE OS are active.
+  - [src/game/scenes/WorldScene.ts](../src/game/scenes/WorldScene.ts) & [src/game/systems/WorldManager.ts](../src/game/systems/WorldManager.ts) — Reusable multi-map loader (`apartment`, `nova_city`, `acme_reception`, `engineering_dept`, `security_dept`, `forensics_lab`, `novabank`, `novamart`, and 5 Maple Row `residence_*` interiors), NPC waypoint patrols, fade transitions, crisp sans-serif `[E]` prompts, and keyboard lock when UI overlays or TRACE OS are active.
+- **Persistent Economy, Banking & Commerce (`src/features/economy/`)**:
+  - Integer Nova Credits (`NC`), double-entry idempotent `TransactionLedger`, `BankingService`, `EmploymentEngine` & `PayrollService` (`22,000–200,000 NC`), `ExpenseScheduler`, `PricingEngine`, `ShopEngine`, and `BusinessAccountingService` (daily overhead & automated restocking), paired with TRACE OS **NovaBank**, **CareerHub**, **Personal Finance**, **NovaCity Stores**, and in-world `ShopModal`. See [ECONOMY.md](./ECONOMY.md), [BANKING.md](./BANKING.md), [EMPLOYMENT.md](./EMPLOYMENT.md), and [BUSINESS_SIMULATION.md](./BUSINESS_SIMULATION.md).
 - **Living World Simulation & Local AI (`src/features/living-world/`, `src/server/ai/`)**:
   - Persistent `WorldClock`, `WorldEventBus`, `AgentManager`, `AgentScheduler`, `AgentMemoryService`, `RelationshipEngine`, integer `EconomyEngine`, `AgentDecisionEngine`, `AgentActionValidator`, `SimulationPersistenceService`, plus loopback-locked serialized `OllamaProvider` (`qwen2.5-coder:7b`, `maxConcurrent=1`, `num_ctx: 2048`) and `DeterministicFallbackProvider`. See [LIVING_WORLD.md](./LIVING_WORLD.md) and [AI_AGENT_ARCHITECTURE.md](./AI_AGENT_ARCHITECTURE.md).
   - Core Engines in `src/game/systems/`: `DialogueEngine.ts`, `ProgressionEngine.ts` (`100*(L-1)*L/2` XP curve & rank separation), `QuestEngine.ts` (cycle detection), `SkillTreeEngine.ts`, `InventoryEngine.ts`, `EvidenceEngine.ts` (`observed` / `reported` / `inferred` classification), `RewardEngine.ts` (txId-idempotent), `WorkstationManager.ts`.
@@ -34,14 +36,15 @@ TRACE runs on **Next.js 15 App Router** (`next@15.5.31`, `react@19.0.0`, `phaser
 | App Framework | Next.js App Router + TypeScript (`strict: true`) | **Implemented** |
 | Styling & UI | Tailwind CSS + shadcn/ui patterns + Lucide icons | **Implemented** |
 | Client State | Zustand (`useGameStore` + ephemeral `useTraceOsStore`) | **Implemented** |
-| Game Engine | Phaser 4 + Tiled-compatible 11-map world | **Implemented (`WorldManager` / `WorldScene`)** |
+| Game Engine | Phaser 4 + Tiled-compatible 13-map world | **Implemented (`WorldManager` / `WorldScene`)** |
+| Economy & Banking | `EconomyEngine`, `TransactionLedger`, `NovaBank`, `CareerHub`, `NovaMart`, `Victor's Electronics` | **Implemented (`TRACE-010`)** |
 | Living World & AI | `AgentManager`, `WorldClock`, `EconomyEngine`, serialized Ollama (`qwen2.5-coder:7b`) + fallback | **Implemented (`TRACE-009`)** |
 | Audio & Voice | WebAudio synth ambience/SFX + Web Speech API narration (`voice.ts`) | **Implemented** |
 | Code Editor & Python | Monaco Editor (`CodeStudioApp`) + Isolated Pyodide Sandbox | **Implemented (`PY-001`..`PY-003` + `ToolboxApp`)** |
 | Security Simulation | `SecuritySimulationEngine`, `DeductionEngine`, `SecurityCenterApp`, `NetworkLabApp` | **Implemented (`SEC-001`..`SEC-003` + `ToolboxApp`)** |
 | Database & Auth | PostgreSQL + Prisma ORM + Auth.js v5 (`PrismaAdapter`) | **Implemented (`trace_dev` local DB + API routes)** |
 | Media Storage | Local `public/assets` + Cloudflare R2 (`@aws-sdk/client-s3`) | **Implemented (`upload-r2.mjs` + `resolveAssetUrl`)** |
-| Testing | Vitest + Playwright | **Implemented (10 unit suites / 59 tests + 12 E2E specs)** |
+| Testing | Vitest + Playwright | **Implemented (11 unit suites / 63 tests + 13 E2E specs)** |
 | Deployment | Docker + Nginx + GitHub Actions CI | **Packaged (`Dockerfile`, `docker-compose.prod.yml`, `nginx/trace.conf`, `.github/workflows/ci.yml`)** |
 
 ---
@@ -65,7 +68,7 @@ TRACE runs on **Next.js 15 App Router** (`next@15.5.31`, `react@19.0.0`, `phaser
 - Security gameplay operates exclusively against fictional, deterministic models (synthetic logs, RBAC ownership rules, Detection tuning datasets, and Network Lab firewall policies)—never scanning external targets or exposing exploitable production services. See [SECURITY_SIMULATIONS.md](./SECURITY_SIMULATIONS.md) and [DEDUCTION_ENGINE.md](./DEDUCTION_ENGINE.md).
 
 ### AD-005: Persistence & Authorization Model
-- **TRACE-001..009**: Guest saves persist cleanly in `localStorage` (`trace_save_v6` holding `version: 7` snapshots, migrating from `v1`..`v6`). Authenticated users persist multi-character profiles (max 3), `JSONB` `GameSave` snapshots with monotonic revision concurrency, `CitizenAgentState`/`CitizenMemory` simulation tables in PostgreSQL with strict `zod` validation, rate/payload guards, server-derived session ownership (`requireAuthenticatedUser()`), and account-scoped local browser caching. See [DATABASE.md](./DATABASE.md), [AUTHENTICATION.md](./AUTHENTICATION.md), [CLOUD_SAVES.md](./CLOUD_SAVES.md), [LIVING_WORLD.md](./LIVING_WORLD.md), and [AI_AGENT_ARCHITECTURE.md](./AI_AGENT_ARCHITECTURE.md).
+- **TRACE-001..010**: Guest saves persist cleanly in `localStorage` (`trace_save_v6` holding `version: 8` snapshots, migrating from `v1`..`v7`). Authenticated users persist multi-character profiles (max 3), `JSONB` `GameSave` snapshots with monotonic revision concurrency, `CitizenAgentState`/`CitizenMemory` simulation tables, and 12 relational PostgreSQL economy tables (`EconomicAccount`, `LedgerTransaction`, `LedgerEntry`, `Employer`, `EmploymentContract`, `PayrollRecord`, `ScheduledExpense`, `Business`, `Product`, `ShopInventory`, `PurchaseRecord`, `EconomicEvent`) with strict `zod` validation, rate/payload guards, and server-derived session ownership (`requireAuthenticatedUser()`). See [DATABASE.md](./DATABASE.md), [AUTHENTICATION.md](./AUTHENTICATION.md), [CLOUD_SAVES.md](./CLOUD_SAVES.md), [LIVING_WORLD.md](./LIVING_WORLD.md), [AI_AGENT_ARCHITECTURE.md](./AI_AGENT_ARCHITECTURE.md), and [ECONOMY.md](./ECONOMY.md).
 
 ### AD-006: Unified Asset Resolver (Local + Cloudflare R2)
 - [src/lib/assets/manifest.ts](../src/lib/assets/manifest.ts) resolves assets from `public/assets/...` in development, supports credential-free `NEXT_PUBLIC_ASSET_BASE_URL` for CDN/R2 delivery, strictly keeps `/pyodide/` same-origin, and pairs with `scripts/upload-r2.mjs` (`--dry-run` / `--execute`, SHA-256 content hashes, versioned keys, no remote deletions).

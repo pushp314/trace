@@ -75,7 +75,8 @@ export function CareerHubApp() {
                                 Performance: {contract.performanceScore}/100
                             </span>
                             <span className="border border-cream/25 bg-[#0D1820] px-2 py-0.5 text-sand">
-                                Leave: {contract.leaveRemaining}d • Absences: {contract.missedShifts}
+                                Leave: {contract.leaveRemaining}d • Absences:{' '}
+                                {contract.missedShifts}
                             </span>
                             <span className="border border-teal/40 bg-[#0D1820] px-2 py-0.5 text-teal">
                                 Status: {contract.status.toUpperCase()}
@@ -188,9 +189,7 @@ export function CareerHubApp() {
                                 }`}
                             >
                                 <UserCheck className="h-3.5 w-3.5" />
-                                <span>
-                                    {isCurrent ? 'Active Role' : 'Accept Offer'}
-                                </span>
+                                <span>{isCurrent ? 'Active Role' : 'Accept Offer'}</span>
                             </button>
                         </div>
                     );

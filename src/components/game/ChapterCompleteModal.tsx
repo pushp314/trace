@@ -4,6 +4,7 @@ import {
     ArrowRight,
     FileSearch,
     LockKeyhole,
+    MessageSquarePlus,
     Shield,
     Sparkles,
     Terminal,
@@ -12,6 +13,7 @@ import {
 } from 'lucide-react';
 import { CAREERS } from '@/content/careers';
 import { speakNarration, stopSpeechNarration } from '@/lib/audio/voice';
+import { TRACE_FULL_VERSION_LABEL } from '@/lib/version';
 import { useGameStore } from '@/stores/gameStore';
 
 export function ChapterCompleteModal() {
@@ -45,7 +47,7 @@ export function ChapterCompleteModal() {
                         <LockKeyhole className="h-5 w-5 text-amber" />
                         <div>
                             <div className="font-mono text-[10px] tracking-widest text-teal uppercase">
-                                TRACE v1.0 Alpha • Arc 1 Conclusion
+                                {TRACE_FULL_VERSION_LABEL} • Act 1 Conclusion
                             </div>
                             <h2 className="font-pixel text-xs text-amber sm:text-sm">
                                 TRANSMISSION FROM N — BUILDING B CONVERGENCE
@@ -138,17 +140,29 @@ export function ChapterCompleteModal() {
                     </div>
 
                     <div className="border border-cream/15 bg-midnight/60 p-3 font-mono text-[11px] text-sand">
-                        Completed Alpha Assignments:{' '}
+                        Completed Beta Assignments:{' '}
                         <span className="text-cream">
                             {submittedMissions.map((m) => m.toUpperCase()).join(', ') ||
                                 'Opening Arc'}
                         </span>
-                        . Speak with Marcus Vale in Reception or explore Nova City while preparing
-                        for Arc 2 (<em>Building B &amp; The Archivist</em>).
+                        . Speak with Marcus Vale in Reception or explore Nova City while Act II (
+                        <em>Building B &amp; The Archivist</em>) is prepared for post-beta release.
                     </div>
                 </div>
 
                 <div className="flex flex-wrap justify-end gap-2 border-t border-cream/20 bg-[#0F1B23] px-5 py-3.5">
+                    <button
+                        type="button"
+                        data-testid="chapter-complete-feedback-btn"
+                        onClick={() => {
+                            stopSpeechNarration();
+                            setOverlay('feedback');
+                        }}
+                        className="flex items-center gap-1.5 border border-teal/70 bg-teal/15 px-4 py-2 font-sans text-xs font-bold text-teal transition hover:bg-teal hover:text-midnight"
+                    >
+                        <MessageSquarePlus className="h-3.5 w-3.5" />
+                        Send Beta Feedback
+                    </button>
                     <button
                         type="button"
                         onClick={() => {

@@ -1014,7 +1014,10 @@ export const WORLD_DIALOGUES: Record<string, DialogueSequence> = {
                     {
                         id: 'victor_open_shop',
                         label: "Browse Victor's Electronics Store (NC)",
-                        effects: { openShop: 'shop_victor', completeObjectives: ['eco002_visit_shop'] },
+                        effects: {
+                            openShop: 'shop_victor',
+                            completeObjectives: ['eco002_visit_shop'],
+                        },
                     },
                     {
                         id: 'victor_open_chat',
@@ -1133,7 +1136,10 @@ export const WORLD_DIALOGUES: Record<string, DialogueSequence> = {
                     {
                         id: 'jules_open_shop',
                         label: "Open Victor's Electronics Checkout (NC)",
-                        effects: { openShop: 'shop_victor', completeObjectives: ['eco002_visit_shop'] },
+                        effects: {
+                            openShop: 'shop_victor',
+                            completeObjectives: ['eco002_visit_shop'],
+                        },
                     },
                     {
                         id: 'jules_done',

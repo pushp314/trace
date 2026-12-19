@@ -1,6 +1,6 @@
-# TRACE v1.0 Alpha — Security Architecture & Release Review
+# TRACE v1.0.0-beta.1 — Security Architecture & Release Review
 
-This document summarizes the implemented security boundaries for **TRACE v1.0 Alpha** (`1.0.0-alpha`) alongside known browser/host constraints.
+This document summarizes the implemented security boundaries for **TRACE Public Beta** (`1.0.0-beta.1`) alongside known browser/host constraints.
 
 ## 1. Browser Python Runtime Isolation (`src/features/python-runtime/`)
 
@@ -20,7 +20,7 @@ This document summarizes the implemented security boundaries for **TRACE v1.0 Al
 ## 3. Authentication, Ownership & Input Validation (`src/server/`, `src/app/api/`)
 
 - **Database Sessions (Auth.js v5)**: Session tokens live server-side in PostgreSQL (`Session` table) rather than unrevocable stateless tokens containing secrets.
-- **Strict Ownership Enforcement**: Every private API route (`/api/profile`, `/api/characters/*`, `/api/saves/*`, `/api/preferences`) calls `requireAuthenticatedUser()` and filters queries by `sessionUser.userId`. Unauthenticated access returns `401`; cross-account reads/writes return `404`/`403`.
+- **Strict Ownership & Maintainer Allowlist**: Every private API route (`/api/profile`, `/api/characters/*`, `/api/saves/*`, `/api/preferences`, `/api/economy/*`) calls `requireAuthenticatedUser()` and filters queries by `sessionUser.userId`. Admin routes (`/api/admin/feedback`, `/admin/feedback`) enforce `requireAdminUser()` against `TRACE_ADMIN_EMAILS` and fail closed (`401`/`403`) whenever unset or mismatched. Unauthenticated access returns `401`; cross-account reads/writes return `404`/`403`.
 - **Save Snapshot Validation**: `src/lib/validation/saveValidation.ts` validates untrusted client payloads with strict `zod` schemas (`256 KB` payload cap, `32 KB` code edit limit, enum checks on maps/careers/quests) and `readJsonBodyBounded` protects HTTP body parsing.
 - **Concurrency & Rate Limiting**: Optimistic `revision` checks (`409 SAVE_CONFLICT`) prevent silent overwrite races; per-user in-memory write throttling guards character/save/import endpoints (note: single-process store; Redis recommended if horizontally scaling beyond 1 container).
 

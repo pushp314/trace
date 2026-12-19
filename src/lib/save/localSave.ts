@@ -75,6 +75,7 @@ export const DEFAULT_SETTINGS: GameSettings = {
     interfaceScale: 'standard',
     theme: 'trace_midnight',
     notificationsEnabled: true,
+    metricsEnabled: true,
 };
 
 const VALID_CAREERS: ReadonlySet<CareerId> = new Set(['python_engineer', 'cybersecurity_engineer']);
@@ -846,11 +847,20 @@ export function writeAccountCacheSave(
         storage ?? (typeof window !== 'undefined' ? window.localStorage : undefined);
     if (!targetStorage) return false;
     try {
+        const safeEco = resolveAuthoritativeBalanceOrRepair(
+            save.economy as NonNullable<SaveGameData['economy']>,
+            save.credits,
+            save.career,
+            save.rank,
+            save.employeeId,
+        );
         const payload: SaveGameData = {
             ...save,
             characterId: scope.characterId,
-            version: 7,
+            version: 8,
+            credits: getAuthoritativePlayerCreditsNc(safeEco),
             livingWorld: sanitizeLivingWorldState(save.livingWorld),
+            economy: safeEco,
             updatedAt: new Date().toISOString(),
         };
         targetStorage.setItem(getAccountCacheKey(scope), JSON.stringify(payload));
@@ -912,15 +922,24 @@ export function writeLocalSave(save: SaveGameData, storage?: Pick<Storage, 'setI
 
     try {
         const updatedAt = new Date().toISOString();
+        const safeEco = resolveAuthoritativeBalanceOrRepair(
+            save.economy as NonNullable<SaveGameData['economy']>,
+            save.credits,
+            save.career,
+            save.rank,
+            save.employeeId,
+        );
         const payload: SaveGameData = {
             ...save,
-            version: 7,
+            version: 8,
+            credits: getAuthoritativePlayerCreditsNc(safeEco),
             livingWorld: sanitizeLivingWorldState(save.livingWorld),
+            economy: safeEco,
             updatedAt,
         };
         targetStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(payload));
         gameEvents.emit('SAVE_UPDATED', {
-            version: 7,
+            version: 8,
             mapId: payload.currentMap,
             updatedAt,
         });

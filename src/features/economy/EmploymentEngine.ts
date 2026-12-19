@@ -41,7 +41,10 @@ export function syncContractWithCareerRank(
     career: CareerId,
     rankTitle: string,
 ): EconomySimulationState {
-    if (state.playerContract.employerId !== 'emp_acme' || state.playerContract.status === 'resigned') {
+    if (
+        state.playerContract.employerId !== 'emp_acme' ||
+        state.playerContract.status === 'resigned'
+    ) {
         return state;
     }
     const targetSalary = resolveSalaryForRankTitle(rankTitle);
@@ -219,8 +222,7 @@ export function recordEmployeeShiftEvaluation(
     // Missed shift without leave during simulated workday -> mild warning or review, never soft-locking storylines
     const nextMissed = contract.missedShifts + 1;
     const nextPerf = Math.max(30, contract.performanceScore - 6);
-    const nextStatus =
-        nextMissed >= 3 ? 'disciplinary_review' : contract.status;
+    const nextStatus = nextMissed >= 3 ? 'disciplinary_review' : contract.status;
 
     return {
         state: {

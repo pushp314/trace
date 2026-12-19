@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { TRACE_VERSION } from '@/lib/version';
 import { prisma } from '@/server/db/prisma';
 import { getRequestCorrelationId, logServerEvent } from '@/server/observability/logger';
 
@@ -15,7 +16,7 @@ export async function GET(request: Request) {
             {
                 ok: true,
                 status: 'ready',
-                version: '1.0.0-alpha',
+                version: TRACE_VERSION,
                 database: 'connected',
                 uptimeSeconds: Math.round(process.uptime()),
                 requestId,
@@ -29,7 +30,7 @@ export async function GET(request: Request) {
             {
                 ok: false,
                 status: 'degraded',
-                version: '1.0.0-alpha',
+                version: TRACE_VERSION,
                 database: 'unavailable',
                 requestId,
                 timestamp: new Date().toISOString(),

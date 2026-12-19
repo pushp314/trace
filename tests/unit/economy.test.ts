@@ -178,7 +178,9 @@ describe('TRACE-010 Economy, Banking, Employment, Commerce & Ledger Persistence'
             SALARY_SCHEDULE_NC.junior_engineer,
         );
         expect(resolveSalaryForRankTitle('Software Engineer')).toBe(SALARY_SCHEDULE_NC.engineer);
-        expect(resolveSalaryForRankTitle('Senior Engineer')).toBe(SALARY_SCHEDULE_NC.senior_engineer);
+        expect(resolveSalaryForRankTitle('Senior Engineer')).toBe(
+            SALARY_SCHEDULE_NC.senior_engineer,
+        );
         expect(resolveSalaryForRankTitle('Principal Engineer')).toBe(
             SALARY_SCHEDULE_NC.principal_engineer,
         );
@@ -282,16 +284,10 @@ describe('TRACE-010 Economy, Banking, Employment, Commerce & Ledger Persistence'
         expect(eco.businesses.shop_victor.expensesTotal).toBeGreaterThan(0);
 
         // CareerHub eligibility & leave/resignation
-        expect(
-            applyAndAcceptCareerHubOffer(eco, 'offer_acme_junior_py', 2, [], 2).applied,
-        ).toBe(false);
-        const sideRole = applyAndAcceptCareerHubOffer(
-            eco,
-            'offer_victor_tech',
-            2,
-            [],
-            2,
+        expect(applyAndAcceptCareerHubOffer(eco, 'offer_acme_junior_py', 2, [], 2).applied).toBe(
+            false,
         );
+        const sideRole = applyAndAcceptCareerHubOffer(eco, 'offer_victor_tech', 2, [], 2);
         expect(sideRole.applied).toBe(true);
         eco = sideRole.state;
         expect(eco.playerContract.employerId).toBe('emp_victor');
@@ -353,8 +349,7 @@ describe('TRACE-010 Economy, Banking, Employment, Commerce & Ledger Persistence'
         expect(loadedDb.businesses.length).toBe(2);
 
         const preChecking =
-            loadedDb.accounts.find((a) => a.accountId === PLAYER_CHECKING_ACCOUNT_ID)?.balance ??
-            0;
+            loadedDb.accounts.find((a) => a.accountId === PLAYER_CHECKING_ACCOUNT_ID)?.balance ?? 0;
         if (preChecking >= 100) {
             const dbXfer = await executeAuthoritativeBankTransferInDb(aliceId, {
                 characterId: aliceChar.id,

@@ -118,7 +118,9 @@ export type ActiveOverlay =
     | 'chapter_complete'
     | 'citizen_chat'
     | 'dev_diagnostics'
-    | 'shop';
+    | 'shop'
+    | 'help'
+    | 'feedback';
 
 export type AppScreen = 'menu' | 'character_select' | 'playing';
 
@@ -168,6 +170,7 @@ export interface GameSettings {
     interfaceScale: 'compact' | 'standard' | 'large';
     theme: 'trace_midnight' | 'trace_slate';
     notificationsEnabled: boolean;
+    metricsEnabled?: boolean;
 }
 
 export type QuestCategory =

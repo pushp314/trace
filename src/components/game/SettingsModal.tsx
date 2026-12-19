@@ -5,10 +5,13 @@ import Link from 'next/link';
 import {
     BookOpen,
     Cpu,
+    HelpCircle,
     Maximize2,
+    MessageSquarePlus,
     Minimize2,
     Music,
     Server,
+    ShieldCheck,
     Speech,
     Volume2,
     VolumeX,
@@ -248,15 +251,22 @@ export function SettingsModal({ onClose, inGame = false }: SettingsModalProps) {
                                     <Cpu className="h-3.5 w-3.5" /> Living World
                                 </div>
                                 <div className="text-xs text-sand">
-                                    Model: {ollamaStatus.model} •{' '}
+                                    Mode:{' '}
+                                    <span className="text-cream">
+                                        {ollamaStatus.aiMode === 'LOCAL_AI'
+                                            ? 'Local AI'
+                                            : 'Public Simulation'}
+                                    </span>{' '}
+                                    • Model: {ollamaStatus.model} •{' '}
                                     <span
                                         className={
                                             ollamaStatus.reachable ? 'text-grass' : 'text-amber'
                                         }
                                     >
-                                        {ollamaStatus.reachable
+                                        {ollamaStatus.aiMode === 'LOCAL_AI' &&
+                                        ollamaStatus.reachable
                                             ? `Connected (${ollamaStatus.latencyMs}ms)`
-                                            : 'Offline (Deterministic Fallback)'}
+                                            : 'Deterministic Fallback Active'}
                                     </span>
                                 </div>
                             </div>
@@ -425,6 +435,63 @@ export function SettingsModal({ onClose, inGame = false }: SettingsModalProps) {
                         </div>
                     </div>
 
+                    {/* Privacy & Beta Telemetry */}
+                    <div className="flex items-center justify-between gap-3 border border-teal/30 bg-[#101C24]/90 p-3.5">
+                        <div>
+                            <div className="flex items-center gap-1.5 font-semibold text-teal">
+                                <ShieldCheck className="h-3.5 w-3.5" /> Privacy &amp; Beta Telemetry
+                            </div>
+                            <div className="text-xs text-sand">
+                                Send minimal anonymous milestone counts (zero code or chats).{' '}
+                                <Link
+                                    href="/privacy"
+                                    target="_blank"
+                                    className="text-teal underline hover:text-amber"
+                                >
+                                    Privacy Notice
+                                </Link>
+                            </div>
+                        </div>
+                        <button
+                            type="button"
+                            data-testid="settings-metrics-toggle-btn"
+                            onClick={() =>
+                                updateSettings({
+                                    metricsEnabled: settings.metricsEnabled === false,
+                                })
+                            }
+                            className={`shrink-0 border px-3 py-1 text-xs font-semibold transition ${
+                                settings.metricsEnabled !== false
+                                    ? 'border-teal bg-teal/20 text-teal'
+                                    : 'border-cream/30 bg-[#1E313D] text-sand'
+                            }`}
+                        >
+                            {settings.metricsEnabled !== false ? 'Enabled' : 'Opted Out'}
+                        </button>
+                    </div>
+
+                    {/* Help & Feedback Quick Links */}
+                    {inGame && (
+                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                            <button
+                                type="button"
+                                onClick={() => setOverlay('help')}
+                                className="flex items-center justify-center gap-1.5 border border-cream/35 bg-[#101C24] py-2 font-sans text-xs font-semibold text-cream transition hover:border-amber hover:text-amber"
+                            >
+                                <HelpCircle className="h-3.5 w-3.5" />
+                                Field Guide &amp; Controls
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setOverlay('feedback')}
+                                className="flex items-center justify-center gap-1.5 border border-teal/55 bg-teal/15 py-2 font-sans text-xs font-semibold text-teal transition hover:bg-teal hover:text-midnight"
+                            >
+                                <MessageSquarePlus className="h-3.5 w-3.5" />
+                                Send Beta Feedback
+                            </button>
+                        </div>
+                    )}
+
                     {/* Display & Fullscreen */}
                     <div className="space-y-3 border border-cream/20 bg-[#101C24]/90 p-3.5">
                         <div className="flex items-center justify-between">
@@ -482,6 +549,63 @@ export function SettingsModal({ onClose, inGame = false }: SettingsModalProps) {
                             </div>
                         </div>
                     </div>
+
+                    {/* Privacy & Beta Telemetry */}
+                    <div className="flex items-center justify-between gap-3 border border-teal/30 bg-[#101C24]/90 p-3.5">
+                        <div>
+                            <div className="flex items-center gap-1.5 font-semibold text-teal">
+                                <ShieldCheck className="h-3.5 w-3.5" /> Privacy &amp; Beta Telemetry
+                            </div>
+                            <div className="text-xs text-sand">
+                                Send minimal anonymous milestone counts (zero code or chats).{' '}
+                                <Link
+                                    href="/privacy"
+                                    target="_blank"
+                                    className="text-teal underline hover:text-amber"
+                                >
+                                    Privacy Notice
+                                </Link>
+                            </div>
+                        </div>
+                        <button
+                            type="button"
+                            data-testid="settings-metrics-toggle-btn"
+                            onClick={() =>
+                                updateSettings({
+                                    metricsEnabled: settings.metricsEnabled === false,
+                                })
+                            }
+                            className={`shrink-0 border px-3 py-1 text-xs font-semibold transition ${
+                                settings.metricsEnabled !== false
+                                    ? 'border-teal bg-teal/20 text-teal'
+                                    : 'border-cream/30 bg-[#1E313D] text-sand'
+                            }`}
+                        >
+                            {settings.metricsEnabled !== false ? 'Enabled' : 'Opted Out'}
+                        </button>
+                    </div>
+
+                    {/* Help & Feedback Quick Links */}
+                    {inGame && (
+                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                            <button
+                                type="button"
+                                onClick={() => setOverlay('help')}
+                                className="flex items-center justify-center gap-1.5 border border-cream/35 bg-[#101C24] py-2 font-sans text-xs font-semibold text-cream transition hover:border-amber hover:text-amber"
+                            >
+                                <HelpCircle className="h-3.5 w-3.5" />
+                                Field Guide &amp; Controls
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setOverlay('feedback')}
+                                className="flex items-center justify-center gap-1.5 border border-teal/55 bg-teal/15 py-2 font-sans text-xs font-semibold text-teal transition hover:bg-teal hover:text-midnight"
+                            >
+                                <MessageSquarePlus className="h-3.5 w-3.5" />
+                                Send Beta Feedback
+                            </button>
+                        </div>
+                    )}
 
                     {inGame && (
                         <div className="flex flex-col gap-2 border-t border-cream/25 pt-3">

@@ -119,11 +119,16 @@ export function CitizenChatModal() {
                             <h2 className="font-pixel text-xs text-amber sm:text-sm">
                                 NOVA CITY LIVING CITIZENS • {formatWorldClock(livingWorld.clock)}
                             </h2>
-                            <p className="mt-0.5 text-xs text-sand">
+                            <p
+                                data-testid="citizen-ai-mode-badge"
+                                className="mt-0.5 text-xs text-sand"
+                            >
                                 AI Mode:{' '}
-                                {settings.aiInferenceEnabled !== false && ollamaStatus.reachable
-                                    ? `Local Ollama (${ollamaStatus.model})`
-                                    : 'Deterministic Persona Engine'}
+                                {ollamaStatus.aiMode === 'LOCAL_AI' &&
+                                settings.aiInferenceEnabled !== false &&
+                                ollamaStatus.reachable
+                                    ? `Local AI (${ollamaStatus.model})`
+                                    : 'Public Simulation (Deterministic Persona Engine)'}
                             </p>
                         </div>
                     </div>

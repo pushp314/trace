@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import {
     isServerOllamaEnabled,
     ollamaProvider,
+    resolveAiOperatingMode,
     resolveConfiguredOllamaModel,
 } from '@/server/ai/ollamaProvider';
 import { getRequestCorrelationId } from '@/server/observability/logger';
@@ -14,6 +15,7 @@ export async function GET(request: Request) {
     return NextResponse.json(
         {
             ok: true,
+            aiMode: resolveAiOperatingMode(),
             ollamaReachable: health.ok,
             serverAiEnabled: isServerOllamaEnabled(),
             configuredModel: resolveConfiguredOllamaModel(),

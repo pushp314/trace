@@ -1,10 +1,7 @@
 import type { CareerId, MapId, MissionId, ObjectiveId } from '@/types/game';
 
 export type WorkstationId =
-    | 'ws_apartment_pc'
-    | 'ws_engineering_b2'
-    | 'ws_security_a2'
-    | 'ws_novabank_kiosk';
+    'ws_apartment_pc' | 'ws_engineering_b2' | 'ws_security_a2' | 'ws_novabank_kiosk';
 
 export type TraceOsAppId =
     | 'messages'

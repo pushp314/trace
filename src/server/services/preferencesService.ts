@@ -34,6 +34,7 @@ function splitSettings(settings: GameSettings) {
             simulationSpeed: settings.simulationSpeed ?? 1,
             backgroundDecisionBudget: settings.backgroundDecisionBudget ?? 2,
             lowResourceMode: settings.lowResourceMode ?? false,
+            metricsEnabled: settings.metricsEnabled ?? true,
         },
     };
 }

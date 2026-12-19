@@ -14,9 +14,11 @@ import {
     Compass,
     FileSearch,
     HardDrive,
+    HelpCircle,
     MapPin,
     Maximize2,
     MessageSquare,
+    MessageSquarePlus,
     Minimize2,
     Pause,
     Play,
@@ -37,6 +39,8 @@ import { CitizenChatModal } from '@/components/dialogue/CitizenChatModal';
 import { DialogueBox } from '@/components/dialogue/DialogueBox';
 import { ChapterCompleteModal } from '@/components/game/ChapterCompleteModal';
 import { DevDiagnosticsModal } from '@/components/game/DevDiagnosticsModal';
+import { FeedbackModal } from '@/components/game/FeedbackModal';
+import { HelpOnboardingModal } from '@/components/game/HelpOnboardingModal';
 import { SettingsModal } from '@/components/game/SettingsModal';
 import { ShopModal } from '@/components/game/ShopModal';
 import { EvidenceBoardModal } from '@/components/investigation/EvidenceBoardModal';
@@ -346,10 +350,10 @@ export function GameHud() {
                 </div>
 
                 {/* Quest + Visible CTA Navigation + Quick Controls */}
-                <div className="pointer-events-auto flex flex-col items-end gap-2">
+                <div className="pointer-events-none flex max-w-[540px] flex-col items-end gap-2">
                     <div
                         data-testid="hud-quest-card"
-                        className="max-w-sm border-2 border-teal/80 bg-[#0F1C24]/92 px-3.5 py-2.5 text-right text-cream shadow-xl backdrop-blur-xs"
+                        className="pointer-events-auto max-w-sm border-2 border-teal/80 bg-[#0F1C24]/92 px-3.5 py-2.5 text-right text-cream shadow-xl backdrop-blur-xs"
                     >
                         <div className="font-sans text-xs font-extrabold tracking-wide text-amber uppercase">
                             QUEST: {trackedQuest.title}
@@ -399,7 +403,7 @@ export function GameHud() {
                         </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center justify-end gap-1.5">
+                    <div className="pointer-events-auto flex flex-wrap items-center justify-end gap-1.5">
                         {storyProgress.completedAlphaCampaign && (
                             <button
                                 type="button"
@@ -507,6 +511,26 @@ export function GameHud() {
                         )}
                         <button
                             type="button"
+                            data-testid="hud-help-btn"
+                            aria-label="Field Guide & Controls"
+                            onClick={() => toggleOverlay('help')}
+                            className="flex items-center gap-1 border border-cream/35 bg-[#0F1C24]/92 px-2.5 py-1 font-sans text-xs font-medium text-cream transition hover:border-amber hover:text-amber"
+                        >
+                            <HelpCircle className="h-3.5 w-3.5" />
+                            <span>Help</span>
+                        </button>
+                        <button
+                            type="button"
+                            data-testid="hud-feedback-btn"
+                            aria-label="Send Beta Feedback"
+                            onClick={() => toggleOverlay('feedback')}
+                            className="flex items-center gap-1 border border-teal/55 bg-[#0F1C24]/92 px-2.5 py-1 font-sans text-xs font-medium text-teal transition hover:border-amber hover:text-amber"
+                        >
+                            <MessageSquarePlus className="h-3.5 w-3.5" />
+                            <span>Feedback</span>
+                        </button>
+                        <button
+                            type="button"
                             aria-label="Settings"
                             onClick={() => setOverlay('settings')}
                             className="flex items-center gap-1 border border-cream/35 bg-[#0F1C24]/92 px-2.5 py-1 font-sans text-xs font-medium text-cream transition hover:border-amber hover:text-amber"
@@ -575,6 +599,13 @@ export function GameHud() {
             {activeOverlay === 'citizen_chat' && <CitizenChatModal />}
             <ShopModal />
             {activeOverlay === 'chapter_complete' && <ChapterCompleteModal />}
+            {activeOverlay === 'help' && (
+                <HelpOnboardingModal
+                    onClose={closeOverlay}
+                    onOpenFeedback={() => setOverlay('feedback')}
+                />
+            )}
+            {activeOverlay === 'feedback' && <FeedbackModal onClose={closeOverlay} />}
             {process.env.NODE_ENV === 'development' && <DevDiagnosticsModal />}
             {activeOverlay === 'settings' && <SettingsModal inGame onClose={closeOverlay} />}
         </div>

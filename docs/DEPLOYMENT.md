@@ -1,6 +1,6 @@
-# TRACE v1.0 Alpha — Production Deployment Guide
+# TRACE v1.0.0-beta.1 — Production Deployment Guide
 
-This guide covers self-hosted VPS deployment packaging for **TRACE — The Art of Investigation** (`1.0.0-alpha`) using Docker, private PostgreSQL, Nginx TLS termination, and optional Cloudflare R2 public asset delivery.
+This guide covers self-hosted VPS deployment packaging for **TRACE — The Art of Investigation** (`1.0.0-beta.1`) using Docker, private PostgreSQL, Nginx TLS termination, and optional Cloudflare R2 public asset delivery.
 
 > **Important**: Never run deployment or R2 uploads automatically without explicit operator review and approval. Inspect `.env.production` and [PRODUCTION_CHECKLIST.md](./PRODUCTION_CHECKLIST.md) first.
 
@@ -41,7 +41,8 @@ Docker Container: trace-postgres (postgres:16-alpine, persistent volume `trace_p
    cp .env.production.example .env.production
    chmod 600 .env.production
    # Populate POSTGRES_PASSWORD, DATABASE_URL, AUTH_SECRET (`openssl rand -base64 32`),
-   # AUTH_URL (`https://your-domain`), and optional OAuth/R2 values.
+   # AUTH_URL (`https://your-domain`), `AI_MODE="PUBLIC_SIMULATION"`, `TRACE_ADMIN_EMAILS`,
+   # and optional OAuth/R2 values.
    ```
 2. **Export Compose environment & validate configuration**:
    ```bash

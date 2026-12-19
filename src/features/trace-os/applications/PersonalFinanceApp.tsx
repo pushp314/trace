@@ -103,7 +103,8 @@ export function PersonalFinanceApp() {
                         <span>Household Reserve Goal</span>
                     </div>
                     <div className="text-xs text-sand">
-                        Target: Build 5,000 NC Savings Buffer &amp; purchase dual-monitor setup (ECO-002)
+                        Target: Build 5,000 NC Savings Buffer &amp; purchase dual-monitor setup
+                        (ECO-002)
                     </div>
                     <div className="mt-2 h-2.5 w-full overflow-hidden border border-cream/25 bg-[#0A131A]">
                         <div

@@ -180,10 +180,10 @@ test.describe('TRACE-010 — Economy, Banking, Employment & Commerce', () => {
         await expect(page.getByTestId('trace-os-desktop')).toBeVisible();
         await expect(page.getByTestId('trace-os-novabank')).toBeVisible();
 
-        // Transfer 2,500 NC from Current to Savings Reserve
+        // Transfer 2,500 NC from Current to Savings Reserve -> completes ECO-001 (+300 NC reward into Current!)
         await page.getByTestId('novabank-transfer-amount').fill('2500');
         await page.getByTestId('novabank-transfer-btn').click();
-        await expect(page.getByTestId('novabank-checking-balance')).toContainText('19,550 NC');
+        await expect(page.getByTestId('novabank-checking-balance')).toContainText('19,890 NC');
         await expect(page.getByTestId('novabank-savings-balance')).toContainText('2,750 NC');
 
         // Filter Transaction Ledger by 'salary'
@@ -200,7 +200,8 @@ test.describe('TRACE-010 — Economy, Banking, Employment & Commerce', () => {
 
         await page.getByTestId('trace-os-launcher-btn').click();
         await page.getByTestId('launcher-app-finance').click();
-        await expect(page.getByTestId('trace-os-finance')).toContainText('22,300 NC');
+        // Completing both CareerHub and Personal Finance completes ECO-004 (+200 NC -> Net Worth 22,840 NC)
+        await expect(page.getByTestId('trace-os-finance')).toContainText('22,840 NC');
         await page.getByTestId('trace-os-exit-btn').click();
         await expect(page.getByTestId('trace-os-desktop')).toBeHidden();
 
@@ -232,6 +233,7 @@ test.describe('TRACE-010 — Economy, Banking, Employment & Commerce', () => {
         });
         await page.reload();
         await page.getByRole('button', { name: /CONTINUE/ }).click({ timeout: 10_000 });
+        await expect(page.getByTestId('hud-interaction-prompt')).toContainText('NovaMart');
         await page.keyboard.press('e');
         await page.getByRole('button', { name: /Open NovaMart Storefront/i }).click();
         await expect(page.getByTestId('shop-modal')).toBeVisible();
@@ -251,12 +253,19 @@ test.describe('TRACE-010 — Economy, Banking, Employment & Commerce', () => {
         await page.reload();
         await page.getByRole('button', { name: /CONTINUE/ }).click({ timeout: 10_000 });
         await expect(page.getByTestId('hud-location')).toContainText("Victor's Electronics");
+        await expect(page.getByTestId('hud-interaction-prompt')).toContainText(
+            "Victor's Electronics",
+        );
         await page.keyboard.press('e');
         await page.getByRole('button', { name: /Open Store Catalog/i }).click();
         await expect(page.getByTestId('shop-modal')).toBeVisible();
         await page.getByTestId('shop-buy-prod_ve_monitor').click();
-        await expect(page.getByTestId('shop-feedback')).toContainText('Dual-View Auxiliary Monitor');
-        await page.screenshot({ path: path.join(SCREENSHOT_DIR, '06-victor-electronics-shop.png') });
+        await expect(page.getByTestId('shop-feedback')).toContainText(
+            'Dual-View Auxiliary Monitor',
+        );
+        await page.screenshot({
+            path: path.join(SCREENSHOT_DIR, '06-victor-electronics-shop.png'),
+        });
         await page.getByTestId('shop-modal-close-btn').click();
 
         // 5. Reload and verify schema v8 + persistent NC balance + purchased inventory items + completed ECO missions
@@ -274,6 +283,8 @@ test.describe('TRACE-010 — Economy, Banking, Employment & Commerce', () => {
         expect(savedAfterReload?.completedObjectives).toContain('eco001_visit_novabank');
         expect(savedAfterReload?.completedObjectives).toContain('eco001_transfer_savings');
         expect(savedAfterReload?.completedObjectives).toContain('eco002_buy_upgrade');
+        expect(savedAfterReload?.completedObjectives).toContain('eco004_open_careerhub');
+        expect(savedAfterReload?.completedObjectives).toContain('eco004_review_finance');
         // Starting 50 + 22,000 salary - 2,500 savings - 85 bento - (discounted monitor) + ECO rewards
         expect(savedAfterReload?.credits).toBeGreaterThan(17_000);
         expect(savedAfterReload?.economy?.accounts?.acct_player_checking?.balance).toBe(

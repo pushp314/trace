@@ -1,9 +1,9 @@
-# TRACE v1.0 Alpha (`1.0.0-alpha`) — Release Notes
+# TRACE v1.0.0-beta.1 (`Public Beta`) — Release Notes
 
 **Release Date**: 2026-12-19  
 **Tagline**: *Every system leaves a trace. Every person has a secret.*
 
-TRACE v1.0 Alpha is the complete first-act vertical slice of **TRACE — The Art of Investigation**: a pixel-art story-driven technological investigation RPG combining handheld-style exploration, authentic Python & defensive cybersecurity problem-solving inside TRACE OS, and a multi-character PostgreSQL cloud save backend.
+**TRACE v1.0.0-beta.1** (`Public Beta MVP`) brings **TRACE — The Art of Investigation** into public testing across 13 interconnected Nova City pixel-art maps, both Python and Cybersecurity Act I careers, five autonomous Living World citizens, a double-entry Nova Credits (`NC`) economy with NovaBank and NovaMart, and built-in Beta feedback & triage tooling.
 
 ---
 
@@ -19,5 +19,5 @@ TRACE v1.0 Alpha is the complete first-act vertical slice of **TRACE — The Art
   - Context-scoped Personal, Engineering, and Security/Forensics desktops with draggable/resizable windows, lazy-loaded Monaco Code Studio, 5-tab Security Center, Network Lab, File Explorer (`VirtualFileSystem`), Work Portal, simulated Terminal, Toolbox, Evidence App, and 28-article Knowledge Base.
 - **RPG Progression, Evidence Board & Persistence**:
   - Leveling, 7-tier career rank promotion gates, 5-category Quest Journal & World Map, 8-branch Skill Tree, Inventory, Evidence Deduction Board, local guest saves (`trace_save_v6`), optional Auth.js OAuth + PostgreSQL multi-character cloud saves, guest-to-account import, conflict resolution, and Cloudflare R2 media pipeline.
-- **Production Packaging & Release QA**:
-  - Multi-stage `Dockerfile` (standalone Next.js build + local Pyodide sync), `docker-compose.prod.yml` (private PostgreSQL), `nginx/trace.conf`, GitHub Actions CI workflow, `/api/health` readiness endpoint, correlation logging, and verified PostgreSQL backup/restore scripts.
+- **Production Packaging, Feedback & Release QA**:
+  - Public showcase on `/` (`public/showcase/`), Field Guide (`Help [?]`), `FeedbackModal` -> PostgreSQL `FeedbackSubmission`, opt-out funnel metrics (`MvpMetricEvent`), `/privacy` disclosure, fail-closed `/admin/feedback` maintainer triage + CSV export, `PUBLIC_SIMULATION` production AI default, multi-stage `Dockerfile`, `docker-compose.prod.yml` memory bounds, `nginx/trace.conf`, GitHub Actions CI, `/api/health` readiness (`1.0.0-beta.1`), and 11-table PostgreSQL backup/restore verification.

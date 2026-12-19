@@ -19,10 +19,7 @@ import { processScheduledPayroll } from '@/features/economy/PayrollService';
 import { recalculateAllShopPrices } from '@/features/economy/PricingEngine';
 import { executeShopPurchase } from '@/features/economy/ShopEngine';
 import { executeLedgerTransaction } from '@/features/economy/TransactionLedger';
-import type {
-    EconomicAccountRecord,
-    EconomySimulationState,
-} from '@/features/economy/types';
+import type { EconomicAccountRecord, EconomySimulationState } from '@/features/economy/types';
 import { CITIZEN_IDS, CITIZEN_PROFILES } from '@/features/living-world/citizensCatalog';
 import type { CitizenAgentState, CitizenId, WorldClockState } from '@/features/living-world/types';
 import { getTotalWorldMinutes, isWeekend } from '@/features/living-world/WorldClock';
@@ -103,7 +100,10 @@ export function createInitialEconomyState(params?: {
     for (const cid of CITIZEN_IDS) {
         const prof = citizenProfiles[cid];
         const fallbackBal = CITIZEN_PROFILES[cid].startingBalance;
-        const citizenBal = Math.max(0, Math.round(params?.existingCitizens?.[cid]?.balance ?? fallbackBal));
+        const citizenBal = Math.max(
+            0,
+            Math.round(params?.existingCitizens?.[cid]?.balance ?? fallbackBal),
+        );
         accounts[prof.checkingAccountId] = {
             accountId: prof.checkingAccountId,
             ownerType: 'citizen',

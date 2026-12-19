@@ -446,4 +446,5 @@ export const gameSettingsInputSchema: z.ZodType<GameSettings> = z.object({
     interfaceScale: z.enum(['compact', 'standard', 'large']),
     theme: z.enum(['trace_midnight', 'trace_slate']),
     notificationsEnabled: z.boolean(),
+    metricsEnabled: z.boolean().optional(),
 });

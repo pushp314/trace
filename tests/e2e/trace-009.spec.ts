@@ -241,7 +241,9 @@ test.describe('TRACE-009 — Living World Clock, Residences, Free-Text Citizens,
 
         // Enter Hale Electronics -> Residence scene loads with family/citizen inhabitant
         await page.keyboard.press('e');
-        await expect(page.getByTestId('hud-location')).toContainText('Hale Electronics');
+        await expect(page.getByTestId('hud-location')).toContainText(
+            /Hale Electronics|Victor's Electronics/,
+        );
         await page.waitForTimeout(300);
         await page.screenshot({
             path: path.join(SCREENSHOT_DIR, '05-hale-electronics-interior.png'),

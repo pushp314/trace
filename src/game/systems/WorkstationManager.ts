@@ -88,7 +88,14 @@ export const WORKSTATIONS: Record<WorkstationId, WorkstationDefinition> = {
         userAccountLabel: 'customer@novabank.local',
         rootPath: '/home',
         homePath: '/home/user',
-        availableApps: ['novabank', 'finance', 'careerhub', 'commerce', 'knowledge_base', 'journal'],
+        availableApps: [
+            'novabank',
+            'finance',
+            'careerhub',
+            'commerce',
+            'knowledge_base',
+            'journal',
+        ],
         defaultOpenApps: ['novabank'],
         welcomeBanner: 'NovaBank District 01 • Encrypted Fictional Ledger Session',
     },
@@ -142,6 +149,7 @@ export class WorkstationManager {
         }
         if (
             workstationId !== 'ws_apartment_pc' &&
+            workstationId !== 'ws_novabank_kiosk' &&
             !completedObjectives.includes('speak_to_colleague')
         ) {
             return {

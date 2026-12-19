@@ -54,12 +54,31 @@ export function resolveConfiguredOllamaModel(): string {
     return raw && raw.length > 0 ? raw : DEFAULT_OLLAMA_MODEL;
 }
 
-export function isServerOllamaEnabled(): boolean {
-    if (process.env.OLLAMA_DISABLED === 'true') return false;
-    if (process.env.NODE_ENV === 'production') {
-        return process.env.ENABLE_LOCAL_OLLAMA === 'true';
+export type AiOperatingMode = 'LOCAL_AI' | 'PUBLIC_SIMULATION';
+
+/**
+ * Explicit operating mode selector:
+ * - Public/production deployments default to PUBLIC_SIMULATION (no Ollama dependency or MacBook bridge).
+ * - Local development defaults to LOCAL_AI unless AI_MODE=PUBLIC_SIMULATION or OLLAMA_DISABLED=true.
+ */
+export function resolveAiOperatingMode(): AiOperatingMode {
+    if (process.env.OLLAMA_DISABLED === 'true') return 'PUBLIC_SIMULATION';
+    const explicit = process.env.AI_MODE?.trim().toUpperCase();
+    if (explicit === 'PUBLIC_SIMULATION') return 'PUBLIC_SIMULATION';
+    if (explicit === 'LOCAL_AI') {
+        if (process.env.NODE_ENV === 'production' && process.env.ENABLE_LOCAL_OLLAMA !== 'true') {
+            return 'PUBLIC_SIMULATION';
+        }
+        return 'LOCAL_AI';
     }
-    return true;
+    if (process.env.NODE_ENV === 'production') {
+        return process.env.ENABLE_LOCAL_OLLAMA === 'true' ? 'LOCAL_AI' : 'PUBLIC_SIMULATION';
+    }
+    return 'LOCAL_AI';
+}
+
+export function isServerOllamaEnabled(): boolean {
+    return resolveAiOperatingMode() === 'LOCAL_AI';
 }
 
 /**
